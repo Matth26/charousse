@@ -1,0 +1,47 @@
+// Valeurs de repli (surchargees par le global site-settings quand il est renseigne).
+export const EMAIL = 'accueil.charousse@gmail.com'
+
+export const INSTAGRAM_URL = 'https://www.instagram.com/charousse_/'
+
+/** Image importee dans Payload, servie par la route media (disque en dev, R2 en prod). */
+export function mediaFile(filename: string) {
+  return `/api/media/file/${filename}`
+}
+
+// Photos editoriales de la page d accueil : fichiers importes depuis DatoCMS.
+export const PHOTO_FILES = {
+  hero: '1575197396-fond.jpg',
+  maison: '1720161445-charousse.jpg',
+  jardin: '1720162423-dsc09409.jpg',
+  vallee: '1746615141-img_2114.jpeg',
+}
+
+// URLs de repli (fichier original) si le media n est pas retrouve.
+export const PHOTOS = {
+  hero: mediaFile(PHOTO_FILES.hero),
+  maison: mediaFile(PHOTO_FILES.maison),
+  jardin: mediaFile(PHOTO_FILES.jardin),
+  vallee: mediaFile(PHOTO_FILES.vallee),
+}
+
+export const NAV = [
+  { href: '/', label: 'Accueil' },
+  { href: '/presentation', label: 'Présentation' },
+  { href: '/calendrier', label: 'Calendrier' },
+  { href: '/tarifs', label: 'Tarifs' },
+  { href: '/adhesion', label: 'Adhésion' },
+  { href: '/vallee', label: 'La vallée' },
+  { href: '/plan', label: "Plan d'accès" },
+  { href: '/liens', label: 'Liens' },
+]
+
+export const FOOTER_NAV = [
+  { href: '/contact', label: 'Contact' },
+  { href: '/presentation', label: 'Présentation' },
+  { href: '/tarifs', label: 'Tarifs' },
+  { href: '/vallee', label: 'Vallée' },
+  { href: '/plan', label: "Plan d'accès" },
+  { href: '/liens', label: 'Liens' },
+  { href: '/mentions-legales', label: 'Mentions légales' },
+  { href: '/admin', label: 'Admin' },
+]
