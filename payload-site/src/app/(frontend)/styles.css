@@ -74,6 +74,11 @@
   box-sizing: border-box;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--terracotta) 22%, transparent);
+  color: var(--encre);
+}
+
 html {
   background: var(--papier);
   color: var(--texte);
@@ -170,6 +175,56 @@ p {
   color: var(--terracotta);
 }
 
+/* back link variant : fleche a gauche */
+.lien--retour::after {
+  content: none;
+}
+
+.lien--retour::before {
+  color: var(--terracotta);
+  content: '\2190 ';
+}
+
+/* bouton plein, reserve aux actions de conversion */
+.bouton {
+  align-items: center;
+  background: var(--terracotta);
+  border: 1px solid var(--terracotta);
+  border-radius: 3px;
+  color: var(--papier);
+  display: inline-flex;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+  justify-content: center;
+  letter-spacing: 0.1em;
+  padding: 13px 24px;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.bouton:hover {
+  background: var(--encre);
+  border-color: var(--encre);
+  color: var(--papier);
+}
+
+.bouton:active {
+  transform: translateY(1px);
+}
+
+.bouton--ligne {
+  background: transparent;
+  color: var(--encre);
+}
+
+.bouton--ligne:hover {
+  background: var(--encre);
+  color: var(--papier);
+}
+
 /* full-bleed helper */
 .bleed {
   margin-left: calc(50% - 50vw);
@@ -203,15 +258,16 @@ figcaption,
 }
 
 /* ---------- scroll reveal ---------- */
+/* Masque uniquement quand JS est actif : sans JS, tout reste visible. */
 
-.rv {
+.js .rv {
   opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  transform: translateY(12px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
   will-change: opacity, transform;
 }
 
-.rv.in {
+.js .rv.in {
   opacity: 1;
   transform: none;
 }
@@ -221,7 +277,7 @@ figcaption,
     scroll-behavior: auto;
   }
 
-  .rv {
+  .js .rv {
     opacity: 1;
     transform: none;
     transition: none;
@@ -251,6 +307,17 @@ figcaption,
 
 .nav {
   background: var(--papier);
+  background: color-mix(in srgb, var(--papier) 88%, transparent);
+  backdrop-filter: saturate(1.3) blur(10px);
+  border-bottom: 1px solid transparent;
+  position: sticky;
+  top: 0;
+  transition: border-color 0.25s ease;
+  z-index: 30;
+}
+
+.nav.is-scrolled {
+  border-bottom-color: var(--filet);
 }
 
 .nav__inner {
@@ -448,6 +515,12 @@ figcaption,
   text-align: right;
 }
 
+@media (max-width: 700px) {
+  .hero .ph {
+    height: min(58vh, 460px);
+  }
+}
+
 /* ---------- statement phrase ---------- */
 
 .phrase {
@@ -494,13 +567,21 @@ figcaption,
 
 .stage {
   align-items: baseline;
+  border-radius: 5px;
   border-top: 1px solid var(--filet);
   color: inherit;
   display: grid;
   gap: 4px 30px;
   grid-template-columns: 175px 1fr auto 24px;
-  padding: 24px 0;
+  margin-left: -16px;
+  margin-right: -16px;
+  padding: 24px 16px;
   text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+
+.stage:hover {
+  background-color: color-mix(in srgb, var(--encre) 5%, transparent);
 }
 
 .stage:last-of-type {
@@ -574,6 +655,38 @@ figcaption,
   padding-top: clamp(8px, 2vh, 24px);
 }
 
+.cal-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: clamp(28px, 5vh, 48px);
+}
+
+.cal-filtre {
+  background: transparent;
+  border: 1px solid var(--filet);
+  border-radius: 999px;
+  color: var(--estompe-fort);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 8px 16px;
+  text-transform: uppercase;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cal-filtre:hover {
+  border-color: var(--estompe);
+  color: var(--encre);
+}
+
+.cal-filtre.is-active {
+  background: var(--encre);
+  border-color: var(--encre);
+  color: var(--papier);
+}
+
 .cal__month {
   margin-bottom: clamp(30px, 5vh, 56px);
 }
@@ -638,6 +751,7 @@ figcaption,
 
 .lieu .ph {
   aspect-ratio: 16 / 10;
+  border-radius: 4px;
 }
 
 /* ---------- pull quote ---------- */
@@ -708,6 +822,10 @@ figcaption,
   font-style: italic;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 6px;
+}
+
+.ecrire .ecrire__plan {
+  margin-top: 28px;
 }
 
 /* ---------- page header (inner pages) ---------- */
@@ -809,6 +927,7 @@ figcaption,
 }
 
 .bloc-image img {
+  border-radius: 4px;
   display: block;
   height: auto;
   width: 100%;
@@ -847,15 +966,14 @@ figcaption,
   margin-bottom: 30px;
 }
 
-.detail__meta {
-  color: var(--estompe);
-  font-size: 15px;
-  margin: 0 0 22px;
+.detail__grille {
+  display: grid;
+  gap: clamp(32px, 5vw, 64px);
+  grid-template-columns: minmax(0, 1fr) 320px;
 }
 
-.detail__complet {
-  color: var(--terracotta);
-  font-style: italic;
+.detail__main {
+  min-width: 0;
 }
 
 .detail__lead {
@@ -868,27 +986,102 @@ figcaption,
   max-width: 720px;
 }
 
-.detail__orga {
-  border-top: 1px solid var(--filet);
-  margin-top: 30px;
-  max-width: 65ch;
-  padding-top: 22px;
+/* encadre « infos pratiques » */
+.infos {
+  background: var(--bande);
+  border: 1px solid var(--filet);
+  border-radius: 6px;
+  padding: clamp(22px, 3vw, 30px);
+  position: sticky;
+  top: 92px;
 }
 
-.detail__orga-nom {
+.infos__titre {
   color: var(--encre);
   font-family: var(--font-serif);
   font-size: 22px;
   font-weight: 500;
-  margin: 0 0 8px;
+  margin: 0 0 18px;
 }
 
-.detail__orga-infos {
-  color: var(--estompe);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 15px;
-  gap: 6px 22px;
+.infos__body {
+  display: grid;
+  gap: 22px;
+}
+
+.infos__liste {
+  display: grid;
+  gap: 15px;
+  margin: 0;
+}
+
+.infos__liste > div {
+  display: grid;
+  gap: 3px;
+}
+
+.infos dt {
+  color: var(--estompe-fort);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.infos dd {
+  color: var(--encre);
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.infos dd a {
+  color: var(--terracotta);
+}
+
+.infos__complet {
+  color: var(--terracotta);
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.infos__contact {
+  display: grid;
+  gap: 12px;
+}
+
+.infos__venir {
+  border-top: 1px solid var(--filet);
+  padding-top: 20px;
+}
+
+.infos__contact .bouton {
+  width: 100%;
+}
+
+.infos__lien {
+  color: var(--encre);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.infos__lien:hover {
+  color: var(--terracotta);
+}
+
+@media (max-width: 820px) {
+  .detail__grille {
+    grid-template-columns: 1fr;
+  }
+
+  .infos {
+    position: static;
+  }
 }
 
 .notice {

@@ -53,7 +53,7 @@ export default async function HomePage() {
           Lieu privilégié au coeur de la Nature pour les pratiques de yoga, Qi gong, chant, danse,
           théâtre, méditation, jeûne, randonnées...
         </p>
-        <Link className="lien" href="/calendrier">
+        <Link className="bouton" href="/calendrier">
           Voir le calendrier des stages
         </Link>
       </section>
@@ -181,6 +181,11 @@ export default async function HomePage() {
           <a className="ecrire__mail" href={`mailto:${settings.email}`}>
             {settings.email}
           </a>
+        </p>
+        <p className="ecrire__plan">
+          <Link className="lien" href="/plan">
+            Voir le plan d’accès
+          </Link>
         </p>
       </section>
     </>

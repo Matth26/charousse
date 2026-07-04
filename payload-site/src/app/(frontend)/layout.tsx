@@ -15,7 +15,14 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const settings = await getSiteSettings()
 
   return (
-    <html lang="fr">
+    <html lang="fr" suppressHydrationWarning>
+      <head>
+        <script
+          // Marque le document comme « JS actif » avant le premier rendu :
+          // sans JS, les sections .rv restent visibles au lieu de disparaitre.
+          dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
+        />
+      </head>
       <body>
         <SiteChrome
           footer={{ copyright: settings.copyright, email: settings.email, social: settings.social }}

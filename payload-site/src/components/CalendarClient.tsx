@@ -1,14 +1,17 @@
+'use client'
+
 import Link from 'next/link'
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 
 import { compactRange, monthLabel, parseStageDate } from '@/lib/dates'
 import { EMAIL } from '@/lib/site'
-import { stageTag } from '@/lib/stage-tag'
+import { stageTag, type StageTag } from '@/lib/stage-tag'
 import type { StageSummary } from '@/lib/stages'
 
 type PreparedStage = StageSummary & {
   end: Date
   start: Date
+  tag: StageTag
 }
 
 type MonthGroup = {
@@ -16,6 +19,15 @@ type MonthGroup = {
   label: string
   stages: PreparedStage[]
 }
+
+// Ordre stable des filtres ; seules les disciplines presentes sont affichees.
+const FILTER_ORDER: { key: StageTag['key']; label: string }[] = [
+  { key: 'yoga', label: 'Yoga' },
+  { key: 'qigong', label: 'Qi gong' },
+  { key: 'meditation', label: 'Méditation' },
+  { key: 'retraite', label: 'Retraite' },
+  { key: 'default', label: 'Autres' },
+]
 
 function prepareStages(stages: StageSummary[]): PreparedStage[] {
   const now = new Date()
@@ -25,7 +37,8 @@ function prepareStages(stages: StageSummary[]): PreparedStage[] {
     .map((stage) => {
       const start = parseStageDate(stage.startDate)
       const end = parseStageDate(stage.endDate) || start
-      return start && end ? { ...stage, end, start } : null
+      if (!start || !end) return null
+      return { ...stage, end, start, tag: stageTag(`${stage.title} ${stage.summary || ''}`) }
     })
     .filter((stage): stage is PreparedStage => Boolean(stage))
     .filter((stage) => stage.end.getTime() >= todayUTC)
@@ -52,9 +65,18 @@ function groupByMonth(stages: PreparedStage[]): MonthGroup[] {
 }
 
 export function CalendarClient({ stages }: { stages: StageSummary[] }) {
-  const groups = groupByMonth(prepareStages(stages))
+  const prepared = useMemo(() => prepareStages(stages), [stages])
+  const [active, setActive] = useState<StageTag['key'] | 'tout'>('tout')
 
-  if (groups.length === 0) {
+  const filters = useMemo(
+    () => FILTER_ORDER.filter((filter) => prepared.some((stage) => stage.tag.key === filter.key)),
+    [prepared],
+  )
+
+  const visible = active === 'tout' ? prepared : prepared.filter((stage) => stage.tag.key === active)
+  const groups = groupByMonth(visible)
+
+  if (prepared.length === 0) {
     return (
       <div className="wrap cal">
         <p className="empty rv">
@@ -67,15 +89,38 @@ export function CalendarClient({ stages }: { stages: StageSummary[] }) {
 
   return (
     <div className="wrap cal">
+      {filters.length > 1 ? (
+        <div className="cal-filtres" role="group" aria-label="Filtrer par discipline">
+          <button
+            aria-pressed={active === 'tout'}
+            className={active === 'tout' ? 'cal-filtre is-active' : 'cal-filtre'}
+            onClick={() => setActive('tout')}
+            type="button"
+          >
+            Tout
+          </button>
+          {filters.map((filter) => (
+            <button
+              aria-pressed={active === filter.key}
+              className={active === filter.key ? 'cal-filtre is-active' : 'cal-filtre'}
+              key={filter.key}
+              onClick={() => setActive(filter.key)}
+              type="button"
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {groups.map((group) => (
-        <section className="cal__month rv" key={group.key}>
+        <section className="cal__month" key={group.key}>
           <h2 className="cal__month-label">{group.label}</h2>
           {group.stages.map((stage) => {
-            const tag = stageTag(`${stage.title} ${stage.summary || ''}`)
             const isRange = stage.start.getTime() !== stage.end.getTime()
             const meta = stage.organizer?.name
-              ? `${tag.label.toLowerCase()} · ${stage.organizer.name}`
-              : tag.label.toLowerCase()
+              ? `${stage.tag.label.toLowerCase()} · ${stage.organizer.name}`
+              : stage.tag.label.toLowerCase()
 
             return (
               <Link className="stage" href={`/stages/${stage.slug}`} key={stage.id}>

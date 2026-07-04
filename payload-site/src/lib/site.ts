@@ -13,7 +13,7 @@ export const PHOTO_FILES = {
   hero: '1575197396-fond.jpg',
   maison: '1720161445-charousse.jpg',
   jardin: '1720162423-dsc09409.jpg',
-  vallee: '1746615141-img_2114.jpeg',
+  vallee: '1746615141-img_2114.jpg',
 }
 
 // URLs de repli (fichier original) si le media n est pas retrouve.
@@ -24,6 +24,8 @@ export const PHOTOS = {
   vallee: mediaFile(PHOTO_FILES.vallee),
 }
 
+// En-tete : items principaux uniquement. Plan d acces et Liens vivent dans le
+// pied de page (toujours accessible) + un lien contextuel sur l accueil.
 export const NAV = [
   { href: '/', label: 'Accueil' },
   { href: '/presentation', label: 'Présentation' },
@@ -31,8 +33,6 @@ export const NAV = [
   { href: '/tarifs', label: 'Tarifs' },
   { href: '/adhesion', label: 'Adhésion' },
   { href: '/vallee', label: 'La vallée' },
-  { href: '/plan', label: "Plan d'accès" },
-  { href: '/liens', label: 'Liens' },
 ]
 
 export const FOOTER_NAV = [

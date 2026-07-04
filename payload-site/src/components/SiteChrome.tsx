@@ -29,6 +29,7 @@ export function SiteChrome({
   const social = footer?.social?.length ? footer.social : [{ label: 'Instagram', url: INSTAGRAM_URL }]
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLElement>(null)
@@ -85,6 +86,14 @@ export function SiteChrome({
     return () => observer.disconnect()
   }, [pathname])
 
+  // Fait apparaitre le filet sous l en-tete une fois la page defilee.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const close = () => {
     setOpen(false)
     toggleRef.current?.focus()
@@ -116,7 +125,11 @@ export function SiteChrome({
         Aller au contenu
       </a>
 
-      <nav className="nav" aria-label="Navigation principale" ref={navRef}>
+      <nav
+        aria-label="Navigation principale"
+        className={scrolled ? 'nav is-scrolled' : 'nav'}
+        ref={navRef}
+      >
         <div className="nav__inner">
           <Link className="nav__brand" href="/" onClick={() => setOpen(false)}>
             Charousse
@@ -206,13 +219,13 @@ export function SiteChrome({
               </a>
             ))}
             <a href={`mailto:${email}`}>{email}</a>
-            {FOOTER_NAV.filter((item) => item.href === '/mentions-legales' || item.href === '/admin').map(
-              (item) => (
-                <Link href={item.href} key={item.href}>
-                  {item.label}
-                </Link>
-              ),
-            )}
+            {FOOTER_NAV.filter((item) =>
+              ['/plan', '/liens', '/mentions-legales', '/admin'].includes(item.href),
+            ).map((item) => (
+              <Link href={item.href} key={item.href}>
+                {item.label}
+              </Link>
+            ))}
           </span>
         </div>
       </footer>
