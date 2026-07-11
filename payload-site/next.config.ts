@@ -7,6 +7,17 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 type WebpackConfig = Parameters<NonNullable<NextConfig['webpack']>>[0]
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+        source: '/admin-preview/:path*',
+      },
+    ]
+  },
   outputFileTracingRoot: dirname,
   images: {
     localPatterns: [

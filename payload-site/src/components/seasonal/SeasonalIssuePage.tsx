@@ -1,0 +1,51 @@
+import React from 'react'
+
+import { responsiveImage } from '@/lib/image'
+import type { Media, SeasonalIssue } from '@/payload-types'
+
+import { SeasonalBlocks } from './SeasonalBlocks'
+
+const SEASON_LABEL: Record<SeasonalIssue['season'], string> = {
+  printemps: 'Printemps',
+  ete: 'Été',
+  automne: 'Automne',
+  hiver: 'Hiver',
+}
+
+function isMedia(value: number | Media): value is Media {
+  return typeof value === 'object' && value !== null
+}
+
+export function seasonalIssueLabel(issue: SeasonalIssue): string {
+  return `${SEASON_LABEL[issue.season]} ${issue.year}`
+}
+
+export function SeasonalIssuePage({ issue }: { issue: SeasonalIssue }) {
+  const hero = isMedia(issue.heroImage) ? responsiveImage(issue.heroImage) : null
+
+  return (
+    <article className="seasonal-issue">
+      <header className="wrap seasonal-issue__header">
+        <span className="label entete-page__label">{seasonalIssueLabel(issue)}</span>
+        <h1 className="entete-page__titre">{issue.title}</h1>
+        <p className="seasonal-issue__excerpt">{issue.excerpt}</p>
+      </header>
+      {hero ? (
+        <div className="wrap seasonal-issue__hero">
+          <img
+            alt={isMedia(issue.heroImage) ? issue.heroImage.alt || '' : ''}
+            height={hero.height}
+            sizes="(max-width: 1100px) 100vw, 1100px"
+            src={hero.src}
+            srcSet={hero.srcSet}
+            style={{ objectPosition: issue.heroImagePosition || 'center' }}
+            width={hero.width}
+          />
+        </div>
+      ) : null}
+      <div className="wrap article seasonal-issue__content">
+        <SeasonalBlocks blocks={issue.blocks} />
+      </div>
+    </article>
+  )
+}

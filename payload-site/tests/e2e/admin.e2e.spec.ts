@@ -38,4 +38,10 @@ test.describe('Admin Panel', () => {
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
   })
+
+  test('can navigate to seasonal issues', async () => {
+    await page.goto('/admin/collections/seasonal-issues')
+    await expect(page).toHaveURL(/\/admin\/collections\/seasonal-issues(\?.*)?$/)
+    await expect(page.locator('h1', { hasText: 'Rubriques saisonnières' }).first()).toBeVisible()
+  })
 })

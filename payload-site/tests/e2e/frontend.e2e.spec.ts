@@ -16,4 +16,9 @@ test.describe('Frontend', () => {
 
     await expect(page.locator('h1')).toHaveText('Calendrier')
   })
+
+  test('can go on the seasonal issues index', async ({ page }) => {
+    await page.goto('/rubrique')
+    await expect(page.locator('h1')).toContainText(/rubrique|saison/i)
+  })
 })

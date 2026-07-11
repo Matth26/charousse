@@ -1,0 +1,69 @@
+@layer payload-default {
+  .seasonal-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.35);
+    min-width: 0;
+
+    .btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    &__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: 999px;
+      color: var(--theme-elevation-600);
+      background: var(--theme-elevation-50);
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    &__status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--theme-elevation-350);
+    }
+
+    &__status--synced &__status-dot {
+      background: var(--theme-success-500);
+    }
+
+    &__status--stale &__status-dot,
+    &__status--pending &__status-dot {
+      background: var(--theme-warning-500);
+    }
+
+    &__status--error &__status-dot {
+      background: var(--theme-error-500);
+    }
+
+    &__status--syncing &__status-dot {
+      background: var(--theme-success-400);
+      animation: seasonal-actions-pulse 1s ease-in-out infinite alternate;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .seasonal-actions {
+      padding: calc(var(--base) * 0.35) var(--gutter-h);
+    }
+  }
+
+  @keyframes seasonal-actions-pulse {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

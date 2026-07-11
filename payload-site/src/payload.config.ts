@@ -12,6 +12,7 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Organizers } from './collections/Organizers'
 import { Pages } from './collections/Pages'
+import { SeasonalIssues } from './collections/SeasonalIssues'
 import { Stages } from './collections/Stages'
 import { SiteSettings } from './globals/SiteSettings'
 
@@ -51,7 +52,6 @@ const cloudflare =
 
 // sharp genere les variantes d images (imageSizes). Indisponible sur Workers :
 // on le charge uniquement en local (import/CLI ou dev), jamais dans le Worker de prod.
-// webpackIgnore empeche OpenNext de le bundler.
 const sharp = (
   isCLI || !isProduction ? (await import(/* webpackIgnore: true */ 'sharp')).default : undefined
 ) as unknown as Parameters<typeof buildConfig>[0]['sharp']
@@ -63,7 +63,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Organizers, Pages, Stages],
+  collections: [Users, Media, Organizers, Pages, SeasonalIssues, Stages],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   sharp,

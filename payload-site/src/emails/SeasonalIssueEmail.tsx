@@ -1,0 +1,66 @@
+import { Body, Button, Container, Head, Html, Img, Link, Preview, Section, Text } from 'react-email'
+import React from 'react'
+
+import type { SeasonalIssue } from '@/payload-types'
+
+import { EmailFooter } from './components/EmailFooter'
+import { EmailHeader } from './components/EmailHeader'
+import { renderSeasonalBlocks } from './renderSeasonalBlocks'
+
+type Props = {
+  hero: { alt: string; height?: number; src: string; width?: number }
+  issue: SeasonalIssue
+  publicIssueURL: string
+  siteURL: URL
+}
+
+const SEASON_LABEL: Record<SeasonalIssue['season'], string> = {
+  printemps: 'Printemps',
+  ete: 'Été',
+  automne: 'Automne',
+  hiver: 'Hiver',
+}
+
+export function SeasonalIssueEmail({ hero, issue, publicIssueURL, siteURL }: Props) {
+  const intro = issue.emailIntro?.trim() || issue.excerpt
+  const previewText = issue.emailPreviewText?.trim() || intro
+  const webLinkLabel = issue.emailWebLinkLabel?.trim() || 'Lire cette rubrique sur le site'
+
+  return (
+    <Html lang="fr">
+      <Head />
+      <Preview>{previewText}</Preview>
+      <Body style={{ backgroundColor: '#f5f1eb', margin: '0', padding: '0' }}>
+        <Container style={{ backgroundColor: '#ffffff', margin: '0 auto', maxWidth: '600px', padding: '26px 28px 34px' }}>
+          <Section style={{ textAlign: 'center' }}>
+            <Link href="{{ mirror }}" style={{ color: '#6d665f', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px' }}>
+              Voir cet email dans le navigateur
+            </Link>
+          </Section>
+          <Section style={{ paddingTop: '22px' }}>
+            <EmailHeader />
+          </Section>
+          <Section style={{ paddingTop: '28px' }}>
+            <Text style={{ color: '#6d665f', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', letterSpacing: '0.08em', margin: '0 0 10px', textTransform: 'uppercase' }}>
+              {SEASON_LABEL[issue.season]} {issue.year}
+            </Text>
+            <Text style={{ color: '#2d2925', fontFamily: 'Georgia, Times New Roman, serif', fontSize: '36px', fontWeight: 500, lineHeight: '1.15', margin: '0 0 18px' }}>
+              {issue.title}
+            </Text>
+            <Img alt={hero.alt} height={hero.height} src={hero.src} style={{ borderRadius: '4px', display: 'block', height: 'auto', width: '100%' }} width={hero.width} />
+            <Text style={{ color: '#2d2925', fontFamily: 'Georgia, Times New Roman, serif', fontSize: '21px', lineHeight: '30px', margin: '22px 0 10px' }}>
+              {intro}
+            </Text>
+          </Section>
+          <Section>{renderSeasonalBlocks(issue.blocks, siteURL)}</Section>
+          <Section style={{ marginTop: '30px', textAlign: 'center' }}>
+            <Button href={publicIssueURL} style={{ backgroundColor: '#a74928', borderRadius: '3px', color: '#ffffff', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '14px', fontWeight: 'bold', padding: '13px 20px', textDecoration: 'none' }}>
+              {webLinkLabel}
+            </Button>
+          </Section>
+          <EmailFooter />
+        </Container>
+      </Body>
+    </Html>
+  )
+}

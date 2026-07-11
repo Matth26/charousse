@@ -32,6 +32,7 @@ export const NAV = [
   { href: '/', label: 'Accueil' },
   { href: '/presentation', label: 'Présentation' },
   { href: '/calendrier', label: 'Calendrier' },
+  { href: '/rubrique', label: 'Saisons' },
   { href: '/tarifs', label: 'Tarifs' },
   { href: '/adhesion', label: 'Adhésion' },
   { href: '/vallee', label: 'La vallée' },

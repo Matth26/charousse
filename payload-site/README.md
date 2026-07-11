@@ -24,6 +24,8 @@ Implemented so far:
 - Public homepage reading published stages
 - `/calendrier` stage listing
 - `/stages/[slug]` stage detail route placeholder
+- Seasonal issues at `/rubrique` with a permanent URL per edition
+- Draft web/email previews and a one-way Brevo campaign-draft synchronization
 
 ## Local Development
 
@@ -36,6 +38,30 @@ pnpm dev
 
 Set `PAYLOAD_SECRET` in `.env` before using the admin. Wrangler creates local
 bindings for D1 and R2 during development.
+
+## Seasonal issues and Brevo
+
+Create each edition in **Contenu → Rubriques saisonnières**. Payload is the
+source of editorial content; Brevo is only used to select recipients, test,
+schedule, send, and report on a campaign.
+
+Before creating a Brevo draft, configure these values locally and in every
+Cloudflare environment:
+
+- `PUBLIC_SITE_URL` — public HTTPS site origin, for example `https://charousse.fr`
+- `BREVO_SENDER_ID` — numeric ID of a verified Brevo sender
+- `BREVO_API_KEY` — add with `wrangler secret put BREVO_API_KEY`; never commit it
+- `BREVO_API_BASE_URL` — normally `https://api.brevo.com/v3`; override only for tests
+
+The admin can preview the saved draft on the site and as email HTML. It can only
+create or update a Brevo campaign that is still in `draft` status—scheduled and
+sent campaigns are never overwritten. If a create call times out, check Brevo
+for the campaign before retrying because the remote draft may exist already.
+
+For an `error` state, first verify the configured secrets and sender ID, then
+look up the displayed campaign ID in Brevo. An expired synchronization lock
+clears on the next sync attempt; do not manually change the read-only Brevo
+fields. No recipient list or send action is exposed from Payload.
 
 ## Cloudflare Deployment Notes
 
