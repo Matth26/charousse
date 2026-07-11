@@ -1,7 +1,11 @@
-import * as migration_20250929_111647 from './20250929_111647';
-import * as migration_20260701_193427_charousse_stage_models from './20260701_193427_charousse_stage_models';
-import * as migration_20260703_203048_charousse_pages_and_settings from './20260703_203048_charousse_pages_and_settings';
-import * as migration_20260703_210656_charousse_media_sizes from './20260703_210656_charousse_media_sizes';
+import * as migration_20250929_111647 from './20250929_111647'
+import * as migration_20260701_193427_charousse_stage_models from './20260701_193427_charousse_stage_models'
+import * as migration_20260703_203048_charousse_pages_and_settings from './20260703_203048_charousse_pages_and_settings'
+import * as migration_20260703_210656_charousse_media_sizes from './20260703_210656_charousse_media_sizes'
+import * as migration_20260711_130637_seasonal_issues from './20260711_130637_seasonal_issues'
+import * as migration_20260711_140127_tarifs_page_blocks from './20260711_140127_tarifs_page_blocks'
+import * as migration_20260711_140825_seasonal_brevo_lock from './20260711_140825_seasonal_brevo_lock'
+import * as migration_20260711_141710_access_guide from './20260711_141710_access_guide'
 
 export const migrations = [
   {
@@ -22,6 +26,26 @@ export const migrations = [
   {
     up: migration_20260703_210656_charousse_media_sizes.up,
     down: migration_20260703_210656_charousse_media_sizes.down,
-    name: '20260703_210656_charousse_media_sizes'
+    name: '20260703_210656_charousse_media_sizes',
   },
-];
+  {
+    up: migration_20260711_130637_seasonal_issues.up,
+    down: migration_20260711_130637_seasonal_issues.down,
+    name: '20260711_130637_seasonal_issues',
+  },
+  {
+    up: migration_20260711_140127_tarifs_page_blocks.up,
+    down: migration_20260711_140127_tarifs_page_blocks.down,
+    name: '20260711_140127_tarifs_page_blocks',
+  },
+  {
+    up: migration_20260711_140825_seasonal_brevo_lock.up,
+    down: migration_20260711_140825_seasonal_brevo_lock.down,
+    name: '20260711_140825_seasonal_brevo_lock',
+  },
+  {
+    up: migration_20260711_141710_access_guide.up,
+    down: migration_20260711_141710_access_guide.down,
+    name: '20260711_141710_access_guide',
+  },
+]

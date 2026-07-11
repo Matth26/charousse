@@ -15,14 +15,6 @@ const fallbackPages: Record<
     title: string
   }
 > = {
-  adhesion: {
-    kicker: "Association Charousse Terre d'Avenir",
-    paragraphs: [
-      "L'adhésion soutient le lieu, ses pratiques et l'accueil des personnes qui viennent se poser dans la vallée.",
-      'Le paiement en ligne sera repris dans cette version après la mise en place du modèle Stripe et des emails transactionnels.',
-    ],
-    title: 'Adhésion',
-  },
   contact: {
     kicker: 'Venir, écrire, organiser un séjour',
     paragraphs: [
@@ -34,7 +26,7 @@ const fallbackPages: Record<
   'mentions-legales': {
     kicker: "Association Charousse Terre d'Avenir",
     paragraphs: [
-      "Association régie par la loi du 1er juillet 1901. Les informations légales complètes seront reprises depuis le site Gatsby lors de la migration de contenu.",
+      'Association régie par la loi du 1er juillet 1901. Les informations légales complètes seront reprises depuis le site Gatsby lors de la migration de contenu.',
       'Le contenu est désormais prévu pour être administré dans Payload CMS.',
     ],
     title: 'Mentions légales',
@@ -45,6 +37,7 @@ const fallbackPages: Record<
 const KICKERS: Record<string, string> = {
   presentation: 'Lieu de stages et de retraites',
   tarifs: 'Séjours et stages',
+  'tarifs-2': 'Séjours et stages',
   vallee: 'Sye, Gervanne, Vercors',
   plan: 'Accès à Charousse',
   liens: 'Réseau local et pratiques',

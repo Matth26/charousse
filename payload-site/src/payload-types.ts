@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     organizers: Organizer;
     pages: Page;
+    'seasonal-issues': SeasonalIssue;
     stages: Stage;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -83,6 +84,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     organizers: OrganizersSelect<false> | OrganizersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    'seasonal-issues': SeasonalIssuesSelect<false> | SeasonalIssuesSelect<true>;
     stages: StagesSelect<false> | StagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -257,10 +259,196 @@ export interface Page {
             blockName?: string | null;
             blockType: 'slideshow';
           }
+        | {
+            heading: string;
+            intro?: string | null;
+            cards?:
+              | {
+                  eyebrow?: string | null;
+                  title: string;
+                  price?: string | null;
+                  unit?: string | null;
+                  secondaryPrice?: string | null;
+                  secondaryLabel?: string | null;
+                  description?: string | null;
+                  featured?: boolean | null;
+                  items?:
+                    | {
+                        label: string;
+                        price?: string | null;
+                        detail?: string | null;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pricingGrid';
+          }
+        | {
+            eyebrow?: string | null;
+            title: string;
+            body: string;
+            tone: 'soft' | 'important';
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'notice';
+          }
+        | {
+            heading: string;
+            items?:
+              | {
+                  title: string;
+                  body: string;
+                  linkLabel?: string | null;
+                  linkUrl?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'accordion';
+          }
+        | {
+            title: string;
+            body?: string | null;
+            primaryLabel: string;
+            primaryUrl: string;
+            secondaryLabel?: string | null;
+            secondaryUrl?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pageCta';
+          }
+        | {
+            intro: string;
+            destination: string;
+            wazeUrl: string;
+            googleMapsUrl: string;
+            routes?:
+              | {
+                  title: string;
+                  steps?:
+                    | {
+                        text: string;
+                        id?: string | null;
+                      }[]
+                    | null;
+                  id?: string | null;
+                }[]
+              | null;
+            warningTitle: string;
+            warningBody: string;
+            notes?:
+              | {
+                  title: string;
+                  body: string;
+                  linkLabel?: string | null;
+                  linkUrl?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'accessGuide';
+          }
       )[]
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seasonal-issues".
+ */
+export interface SeasonalIssue {
+  id: number;
+  title: string;
+  season: 'printemps' | 'ete' | 'automne' | 'hiver';
+  year: number;
+  publicationDate?: string | null;
+  /**
+   * URL permanente : /rubrique/votre-slug. Le slug est figé après publication pour préserver les liens partagés.
+   */
+  slug: string;
+  excerpt: string;
+  heroImage: number | Media;
+  heroImagePosition?: ('center' | 'top' | 'bottom') | null;
+  blocks?:
+    | (
+        | {
+            content: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textSection';
+          }
+        | {
+            image: number | Media;
+            caption?: string | null;
+            link?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            quote: string;
+            source?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'quote';
+          }
+        | {
+            label: string;
+            url: string;
+            variant: 'primary' | 'secondary';
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callToAction';
+          }
+        | {
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'divider';
+          }
+      )[]
+    | null;
+  emailSubject?: string | null;
+  /**
+   * Préheader conseillé : 40 à 120 caractères.
+   */
+  emailPreviewText?: string | null;
+  /**
+   * Laisse vide pour réutiliser le chapô.
+   */
+  emailIntro?: string | null;
+  emailWebLinkLabel?: string | null;
+  brevoCampaignId?: number | null;
+  brevoCampaignStatus?: string | null;
+  brevoSyncState?: ('never' | 'syncing' | 'synced' | 'stale' | 'error') | null;
+  brevoSyncedAt?: string | null;
+  brevoContentHash?: string | null;
+  brevoLastError?: string | null;
+  brevoSyncLockAt?: string | null;
+  brevoSyncLockToken?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -350,6 +538,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'seasonal-issues';
+        value: number | SeasonalIssue;
       } | null)
     | ({
         relationTo: 'stages';
@@ -516,9 +708,181 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        pricingGrid?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              cards?:
+                | T
+                | {
+                    eyebrow?: T;
+                    title?: T;
+                    price?: T;
+                    unit?: T;
+                    secondaryPrice?: T;
+                    secondaryLabel?: T;
+                    description?: T;
+                    featured?: T;
+                    items?:
+                      | T
+                      | {
+                          label?: T;
+                          price?: T;
+                          detail?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        notice?:
+          | T
+          | {
+              eyebrow?: T;
+              title?: T;
+              body?: T;
+              tone?: T;
+              id?: T;
+              blockName?: T;
+            };
+        accordion?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    title?: T;
+                    body?: T;
+                    linkLabel?: T;
+                    linkUrl?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        pageCta?:
+          | T
+          | {
+              title?: T;
+              body?: T;
+              primaryLabel?: T;
+              primaryUrl?: T;
+              secondaryLabel?: T;
+              secondaryUrl?: T;
+              id?: T;
+              blockName?: T;
+            };
+        accessGuide?:
+          | T
+          | {
+              intro?: T;
+              destination?: T;
+              wazeUrl?: T;
+              googleMapsUrl?: T;
+              routes?:
+                | T
+                | {
+                    title?: T;
+                    steps?:
+                      | T
+                      | {
+                          text?: T;
+                          id?: T;
+                        };
+                    id?: T;
+                  };
+              warningTitle?: T;
+              warningBody?: T;
+              notes?:
+                | T
+                | {
+                    title?: T;
+                    body?: T;
+                    linkLabel?: T;
+                    linkUrl?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seasonal-issues_select".
+ */
+export interface SeasonalIssuesSelect<T extends boolean = true> {
+  title?: T;
+  season?: T;
+  year?: T;
+  publicationDate?: T;
+  slug?: T;
+  excerpt?: T;
+  heroImage?: T;
+  heroImagePosition?: T;
+  blocks?:
+    | T
+    | {
+        textSection?:
+          | T
+          | {
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              link?: T;
+              id?: T;
+              blockName?: T;
+            };
+        quote?:
+          | T
+          | {
+              quote?: T;
+              source?: T;
+              id?: T;
+              blockName?: T;
+            };
+        callToAction?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              variant?: T;
+              id?: T;
+              blockName?: T;
+            };
+        divider?:
+          | T
+          | {
+              id?: T;
+              blockName?: T;
+            };
+      };
+  emailSubject?: T;
+  emailPreviewText?: T;
+  emailIntro?: T;
+  emailWebLinkLabel?: T;
+  brevoCampaignId?: T;
+  brevoCampaignStatus?: T;
+  brevoSyncState?: T;
+  brevoSyncedAt?: T;
+  brevoContentHash?: T;
+  brevoLastError?: T;
+  brevoSyncLockAt?: T;
+  brevoSyncLockToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -17,6 +17,8 @@ import { getPayload } from 'payload'
 import { editorConfigFactory, convertMarkdownToLexical } from '@payloadcms/richtext-lexical'
 
 import config from '@payload-config'
+import { getDefaultAccessGuide } from '@/lib/default-access-guide'
+import { getDefaultTariffsPage } from '@/lib/default-tariffs-page'
 import type { Page, SiteSetting } from '@/payload-types'
 
 type PageBlock = NonNullable<Page['blocks']>[number]
@@ -56,7 +58,12 @@ async function dato<T>(query: string, variables: Record<string, unknown> = {}): 
 // --- Types DatoCMS -----------------------------------------------------------
 
 type DatoFile = { url: string; alt?: string | null; title?: string | null }
-type DatoInfo = { nom?: string | null; email?: string | null; tel?: string | null; site?: string | null }
+type DatoInfo = {
+  nom?: string | null
+  email?: string | null
+  tel?: string | null
+  site?: string | null
+}
 type DatoStage = {
   id: string
   intitule?: string | null
@@ -226,7 +233,8 @@ async function run() {
 
     const rawEmail = info?.email?.trim()
     const email = cleanEmail(rawEmail)
-    if (rawEmail && !email) warnings.push(`Email organisateur ignore (invalide): "${rawEmail}" (${name})`)
+    if (rawEmail && !email)
+      warnings.push(`Email organisateur ignore (invalide): "${rawEmail}" (${name})`)
     const data = {
       name,
       email,
@@ -254,7 +262,7 @@ async function run() {
     const start = stage.debut || undefined
     const base = `${slugify(title)}${start ? `-${start}` : ''}` || 'stage'
     // Collision (meme titre + meme date) : suffixe stable a partir de l id Dato.
-    let slug = usedSlugs.has(base) ? `${base}-${stage.id}` : base
+    const slug = usedSlugs.has(base) ? `${base}-${stage.id}` : base
     usedSlugs.add(slug)
 
     const organizer = await ensureOrganizer(stage.orga?.[0])
@@ -323,7 +331,11 @@ async function run() {
       }
     }
 
-    const data = { title: name, slug, blocks }
+    const data = {
+      title: name,
+      slug,
+      blocks: slug === 'plan' ? [getDefaultAccessGuide()] : blocks,
+    }
     const existing = await payload.find({
       collection: 'pages',
       where: { slug: { equals: slug } },
@@ -336,6 +348,26 @@ async function run() {
       await payload.create({ collection: 'pages', data })
       counts.pages += 1
     }
+  }
+
+  // Cette proposition tarifaire est native à Payload et reste modifiable dans l admin.
+  // On la réinitialise uniquement pendant un import Dato explicite, qui remplace déjà les pages.
+  const tariffsPage = getDefaultTariffsPage()
+  const existingTariffsPage = await payload.find({
+    collection: 'pages',
+    where: { slug: { equals: tariffsPage.slug } },
+    limit: 1,
+    pagination: false,
+  })
+  if (existingTariffsPage.docs[0]) {
+    await payload.update({
+      collection: 'pages',
+      id: existingTariffsPage.docs[0].id,
+      data: tariffsPage,
+    })
+  } else {
+    await payload.create({ collection: 'pages', data: tariffsPage })
+    counts.pages += 1
   }
 
   // --- 3. Reglages du site (background, reseaux, home, site) ---

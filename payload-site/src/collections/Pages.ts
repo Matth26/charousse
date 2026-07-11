@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { pageBlocks } from '@/blocks/pages'
+
 export const Pages: CollectionConfig = {
   slug: 'pages',
   access: {
@@ -32,44 +34,7 @@ export const Pages: CollectionConfig = {
       name: 'blocks',
       type: 'blocks',
       label: 'Contenu',
-      blocks: [
-        {
-          slug: 'textSection',
-          labels: { plural: 'Textes', singular: 'Texte' },
-          fields: [
-            {
-              name: 'content',
-              type: 'richText',
-              label: 'Texte',
-            },
-          ],
-        },
-        {
-          slug: 'image',
-          labels: { plural: 'Images', singular: 'Image' },
-          fields: [
-            {
-              name: 'image',
-              type: 'upload',
-              label: 'Image',
-              relationTo: 'media',
-            },
-          ],
-        },
-        {
-          slug: 'slideshow',
-          labels: { plural: 'Diaporamas', singular: 'Diaporama' },
-          fields: [
-            {
-              name: 'images',
-              type: 'upload',
-              hasMany: true,
-              label: 'Images',
-              relationTo: 'media',
-            },
-          ],
-        },
-      ],
+      blocks: pageBlocks,
     },
   ],
 }
