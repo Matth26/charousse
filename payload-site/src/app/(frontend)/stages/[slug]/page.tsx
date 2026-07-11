@@ -4,7 +4,9 @@ import { notFound } from 'next/navigation'
 import React from 'react'
 
 import { formatStageDateRange } from '@/lib/dates'
-import { stageTag } from '@/lib/stage-tag'
+import { responsiveImage } from '@/lib/image'
+import { getMediaByFilename } from '@/lib/media'
+import { PHOTOS, PHOTO_FILES } from '@/lib/site'
 import { getStageBySlug } from '@/lib/stages'
 
 export const dynamic = 'force-dynamic'
@@ -36,7 +38,6 @@ export default async function StagePage({ params }: Props) {
     notFound()
   }
 
-  const tag = stageTag(`${stage.title} ${stage.summary || ''}`)
   const organizer = stage.organizer
 
   // Evite d afficher deux fois le meme texte quand description == resume.
@@ -45,6 +46,11 @@ export default async function StagePage({ params }: Props) {
     ? normalize(lexicalToText((stage.description as { root?: unknown }).root))
     : ''
   const showDescription = Boolean(stage.description) && descriptionText !== normalize(summary)
+
+  // Quand l organisateur n a pas rédigé de description, la colonne principale
+  // reste vide a cote des infos pratiques : on presente alors le lieu.
+  const maison = showDescription ? null : await getMediaByFilename(PHOTO_FILES.maison)
+  const maisonImg = maison ? responsiveImage(maison, PHOTOS.maison) : null
 
   return (
     <>
@@ -68,7 +74,35 @@ export default async function StagePage({ params }: Props) {
               <div className="prose">
                 <RichText data={stage.description} />
               </div>
-            ) : null}
+            ) : (
+              <div className="detail__accueil">
+                {maisonImg ? (
+                  <figure className="detail__accueil-photo">
+                    <div className="ph">
+                      <img
+                        alt="La maison de Charousse en pierre, entourée de verdure"
+                        loading="lazy"
+                        sizes="(max-width: 820px) 100vw, 60vw"
+                        src={maisonImg.src}
+                        srcSet={maisonImg.srcSet}
+                      />
+                    </div>
+                    <figcaption>La maison</figcaption>
+                  </figure>
+                ) : null}
+                <p>
+                  Charousse accueille ce stage dans son écrin de falaise, au coeur de la vallée de
+                  la Sye.
+                </p>
+                <p>
+                  Maison ouverte aux séjours et aux stages tout au long de l’année, dans un esprit
+                  de silence, d’étude, de repos et de pratiques partagées.
+                </p>
+                <Link className="lien" href="/presentation">
+                  Découvrir le lieu
+                </Link>
+              </div>
+            )}
           </div>
 
           <aside className="detail__aside">
@@ -79,10 +113,6 @@ export default async function StagePage({ params }: Props) {
                   <div>
                     <dt>Dates</dt>
                     <dd>{formatStageDateRange(stage.startDate, stage.endDate)}</dd>
-                  </div>
-                  <div>
-                    <dt>Discipline</dt>
-                    <dd>{tag.label}</dd>
                   </div>
                   {stage.status === 'full' ? (
                     <div>

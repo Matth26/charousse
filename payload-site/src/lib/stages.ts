@@ -33,15 +33,10 @@ function toStageSummary(stage: Stage): StageSummary {
   }
 }
 
-export async function getPublicStages(limit = 12): Promise<StageSummary[]> {
+// Recupere les stages publies dont la date de fin (ou de debut) est >= a une
+// borne ISO, tries par ordre chronologique ascendant.
+async function findStagesSince(limit: number, sinceISO: string): Promise<StageSummary[]> {
   const payload = await getPayload({ config: configPromise })
-
-  // Stages a venir : ceux dont la date de fin (ou de debut) n est pas passee.
-  // Tri chronologique ascendant pour afficher les prochains d abord.
-  const now = new Date()
-  const today = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  ).toISOString()
 
   const result = await payload.find({
     collection: 'stages' as never,
@@ -53,8 +48,8 @@ export async function getPublicStages(limit = 12): Promise<StageSummary[]> {
         { status: { in: ['published', 'full'] } },
         {
           or: [
-            { endDate: { greater_than_equal: today } },
-            { and: [{ endDate: { exists: false } }, { startDate: { greater_than_equal: today } }] },
+            { endDate: { greater_than_equal: sinceISO } },
+            { and: [{ endDate: { exists: false } }, { startDate: { greater_than_equal: sinceISO } }] },
           ],
         },
       ],
@@ -62,6 +57,25 @@ export async function getPublicStages(limit = 12): Promise<StageSummary[]> {
   })
 
   return (result.docs as Stage[]).map(toStageSummary)
+}
+
+// Prochains stages : a partir d aujourd hui (liste, page d accueil).
+export function getPublicStages(limit = 12): Promise<StageSummary[]> {
+  const now = new Date()
+  const today = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  ).toISOString()
+
+  return findStagesSince(limit, today)
+}
+
+// Vue calendrier : depuis le debut du mois en cours, pour que la grille du mois
+// affiche aussi les stages deja passes de ce mois.
+export function getCalendarStages(limit = 200): Promise<StageSummary[]> {
+  const now = new Date()
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
+
+  return findStagesSince(limit, monthStart)
 }
 
 export async function getStageBySlug(slug: string): Promise<StageSummary | null> {

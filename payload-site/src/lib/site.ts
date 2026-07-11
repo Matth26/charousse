@@ -12,7 +12,7 @@ export function mediaFile(filename: string) {
 export const PHOTO_FILES = {
   hero: '1575197396-fond.jpg',
   maison: '1720161445-charousse.jpg',
-  jardin: '1720162423-dsc09409.jpg',
+  jardin: '1720161577-photo-site-6.jpg',
   vallee: '1746615141-img_2114.jpg',
 }
 

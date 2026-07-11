@@ -86,13 +86,23 @@ export function SiteChrome({
     return () => observer.disconnect()
   }, [pathname])
 
-  // Fait apparaitre le filet sous l en-tete une fois la page defilee.
+  // Bascule la barre du mode transparent au mode papier. Sur l accueil, la
+  // couverture occupe l ecran : on attend d avoir defile la majeure partie de
+  // la photo avant de reafficher le fond papier. Ailleurs, des le premier pixel.
+  const isHome = pathname === '/'
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
+    const onScroll = () => {
+      const seuil = isHome ? window.innerHeight * 0.7 : 8
+      setScrolled(window.scrollY > seuil)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [isHome])
 
   const close = () => {
     setOpen(false)
@@ -119,8 +129,12 @@ export function SiteChrome({
     }
   }
 
+  const siteClass = ['site', isHome ? 'site--accueil' : '', open ? 'is-drawer-open' : '']
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className={open ? 'site is-drawer-open' : 'site'}>
+    <div className={siteClass}>
       <a className="skip-link" href="#contenu">
         Aller au contenu
       </a>
@@ -210,7 +224,7 @@ export function SiteChrome({
         <div className="pied__ligne">
           <span>
             {footer?.copyright ? `${footer.copyright}, ` : `©${new Date().getFullYear()} Charousse, `}
-            Association Charousse Terre d’Avenir · Vallée de Sye et Gervanne, Vercors
+            Association Charousse Terre d’Avenir · Vallée de la Sye, Vercors
           </span>
           <span className="pied__liens">
             {social.map((item) => (

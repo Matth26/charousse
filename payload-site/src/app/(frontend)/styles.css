@@ -24,6 +24,22 @@
 
 @font-face {
   font-display: swap;
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 400;
+  src: url('/fonts/cormorant-garamond-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 500;
+  src: url('/fonts/cormorant-garamond-500-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
   font-family: 'Mulish';
   font-style: normal;
   font-weight: 300;
@@ -54,6 +70,33 @@
   src: url('/fonts/mulish-700.woff2') format('woff2');
 }
 
+/* Serif de labeur pour le corps de texte (paragraphes, prose). Plus chaleureux
+   que Mulish, qui reste reserve a la navigation, aux libelles et aux boutons. */
+
+@font-face {
+  font-display: swap;
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/fonts/source-serif-4-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 600;
+  src: url('/fonts/source-serif-4-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400;
+  src: url('/fonts/source-serif-4-400-italic.woff2') format('woff2');
+}
+
 :root {
   --papier: #f5f1e8;
   --bande: #eee7d7;
@@ -64,8 +107,12 @@
   --terracotta: #a8501c;
   --terracotta-clair: #b96a34;
   --filet: #d8d1bf;
-  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Mulish', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Mulish', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: var(--font-display);
+  --font-texte: var(--font-body);
+  --font-sans: var(--font-ui);
   --wrap: 1200px;
   --gutter: clamp(20px, 4vw, 48px);
 }
@@ -84,6 +131,7 @@ html {
   color: var(--texte);
   font-family: var(--font-sans);
   font-size: 16.5px;
+  font-synthesis: none;
   line-height: 1.7;
   scroll-behavior: smooth;
 }
@@ -255,6 +303,25 @@ figcaption,
   font-size: 17px;
   font-style: italic;
   margin-top: 10px;
+}
+
+/* ---------- fondu au changement de page ---------- */
+/* Rejoue a chaque navigation grace a template.tsx qui se remonte. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-fade {
+    animation: route-fade 0.15s ease-out;
+  }
+}
+
+@keyframes route-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* ---------- scroll reveal ---------- */
@@ -481,44 +548,127 @@ figcaption,
   visibility: visible;
 }
 
-/* ---------- hero ---------- */
+/* ---------- nav superposee sur la couverture (accueil) ---------- */
+/* En haut de l accueil, la barre est transparente et se pose sur la photo ;
+   le nom sort de la barre (il est deja sur l image). Une fois la couverture
+   passee, la barre reprend le fond papier et le nom reapparait. */
 
-.hero {
-  padding-top: clamp(28px, 6vh, 64px);
+.site--accueil .nav {
+  backdrop-filter: none;
+  background: transparent;
+  left: 0;
+  position: fixed;
+  right: 0;
 }
 
-.hero__nom {
+.site--accueil .nav__brand {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.site--accueil .nav__links a {
+  color: rgb(245 241 232 / 90%);
+}
+
+.site--accueil .nav__links a:hover,
+.site--accueil .nav__links a.is-active {
+  color: #fff;
+}
+
+.site--accueil .nav__toggle {
+  border-color: rgb(245 241 232 / 55%);
+  color: var(--papier);
+}
+
+.site--accueil .nav.is-scrolled {
+  backdrop-filter: saturate(1.3) blur(10px);
+  background: color-mix(in srgb, var(--papier) 88%, transparent);
+}
+
+.site--accueil .nav.is-scrolled .nav__brand {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.site--accueil .nav.is-scrolled .nav__links a {
+  color: var(--estompe);
+}
+
+.site--accueil .nav.is-scrolled .nav__links a:hover,
+.site--accueil .nav.is-scrolled .nav__links a.is-active {
   color: var(--encre);
-  font-family: var(--font-serif);
-  font-size: clamp(64px, 11.5vw, 132px);
-  font-weight: 500;
-  line-height: 0.95;
-  margin: 0 0 22px;
 }
 
-.hero__ligne {
+.site--accueil .nav.is-scrolled .nav__toggle {
+  border-color: var(--filet);
+  color: var(--encre);
+}
+
+/* ---------- couverture (accueil) ---------- */
+/* La page d accueil s ouvre sur la photo pleine hauteur, comme une couverture ;
+   les pages interieures restent des « chapitres » typographiques. */
+
+.couverture {
+  align-items: flex-end;
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  position: relative;
+}
+
+.couverture__media {
+  inset: 0;
+  position: absolute;
+}
+
+.couverture__media img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+/* Assombrit haut (lisibilite de la nav) et bas (lisibilite du nom). */
+.couverture__voile {
+  background: linear-gradient(
+    to bottom,
+    rgb(26 22 16 / 42%) 0%,
+    rgb(26 22 16 / 6%) 24%,
+    rgb(26 22 16 / 0%) 48%,
+    rgb(26 22 16 / 58%) 100%
+  );
+  inset: 0;
+  position: absolute;
+}
+
+.couverture__contenu {
+  padding-bottom: clamp(28px, 6vh, 60px);
+  position: relative;
+  width: 100%;
+}
+
+.couverture__nom {
+  color: #f7f3ea;
+  font-family: var(--font-serif);
+  font-size: clamp(60px, 12vw, 150px);
+  font-weight: 500;
+  line-height: 0.9;
+  margin: 0 0 18px;
+}
+
+.couverture__ligne {
   align-items: baseline;
-  border-top: 1px solid var(--filet);
+  border-top: 1px solid rgb(245 241 232 / 40%);
   display: flex;
   flex-wrap: wrap;
   gap: 6px 28px;
   justify-content: space-between;
-  padding: 14px 0 26px;
+  padding-top: 16px;
 }
 
-.hero .ph {
-  height: min(78vh, 700px);
-}
-
-.hero__legende {
-  padding-top: 12px;
-  text-align: right;
-}
-
-@media (max-width: 700px) {
-  .hero .ph {
-    height: min(58vh, 460px);
-  }
+.couverture__label {
+  color: rgb(245 241 232 / 92%);
 }
 
 /* ---------- statement phrase ---------- */
@@ -572,7 +722,7 @@ figcaption,
   color: inherit;
   display: grid;
   gap: 4px 30px;
-  grid-template-columns: 175px 1fr auto 24px;
+  grid-template-columns: 235px 1fr auto 24px;
   margin-left: -16px;
   margin-right: -16px;
   padding: 24px 16px;
@@ -592,8 +742,21 @@ figcaption,
   color: var(--estompe-fort);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* Le jour de la semaine ne s affiche que lorsqu il y a la place. Sur les
+   ecrans intermediaires, on revient a la colonne compacte sans les jours ;
+   en dessous de 900px la date passe sur sa propre ligne et retrouve la place. */
+@media (max-width: 1080px) and (min-width: 901px) {
+  .stage {
+    grid-template-columns: 175px 1fr auto 24px;
+  }
+
+  .stage__jour {
+    display: none;
+  }
 }
 
 .stage__body {
@@ -612,7 +775,8 @@ figcaption,
 
 .stage__desc {
   color: var(--texte);
-  font-size: 15px;
+  font-family: var(--font-texte);
+  font-size: 15.5px;
   line-height: 1.6;
   margin: 6px 0 0;
   max-width: 60ch;
@@ -656,35 +820,37 @@ figcaption,
 }
 
 .cal-filtres {
+  border-bottom: 1px solid var(--filet);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 24px;
   margin-bottom: clamp(28px, 5vh, 48px);
+  padding-bottom: 16px;
 }
 
 .cal-filtre {
   background: transparent;
-  border: 1px solid var(--filet);
-  border-radius: 999px;
-  color: var(--estompe-fort);
+  border: 0;
+  color: var(--estompe);
   font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  padding: 8px 16px;
+  letter-spacing: 0.1em;
+  padding: 4px 0;
   text-transform: uppercase;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .cal-filtre:hover {
-  border-color: var(--estompe);
   color: var(--encre);
 }
 
 .cal-filtre.is-active {
-  background: var(--encre);
-  border-color: var(--encre);
-  color: var(--papier);
+  color: var(--encre);
+  text-decoration: underline;
+  text-decoration-color: var(--terracotta);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
 }
 
 .cal__month {
@@ -702,6 +868,141 @@ figcaption,
 
 .cal .stage:first-of-type {
   border-top: 1px solid var(--filet);
+}
+
+/* ---------- calendar (month grid view) ---------- */
+
+.cal-mois {
+  margin-bottom: clamp(48px, 8vh, 88px);
+}
+
+.cal-mois__entete {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.cal-mois__nav {
+  display: flex;
+  gap: 8px;
+}
+
+.cal-mois__fleche {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--filet);
+  border-radius: 50%;
+  color: var(--estompe-fort);
+  cursor: pointer;
+  display: flex;
+  font-size: 15px;
+  height: 34px;
+  justify-content: center;
+  transition: border-color 0.15s ease, color 0.15s ease;
+  width: 34px;
+}
+
+.cal-mois__fleche:hover:not(:disabled) {
+  border-color: var(--encre);
+  color: var(--encre);
+}
+
+.cal-mois__fleche:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.cal-grille__jours {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.cal-grille__jour {
+  color: var(--estompe);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  padding: 0 8px 8px;
+  text-transform: uppercase;
+}
+
+.cal-grille__semaine {
+  border-top: 1px solid var(--filet);
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  position: relative;
+}
+
+.cal-grille__semaine:last-of-type {
+  border-bottom: 1px solid var(--filet);
+}
+
+.cal-grille__case {
+  border-left: 1px solid var(--filet);
+  color: var(--estompe-fort);
+  font-size: 13px;
+  padding: 8px;
+}
+
+.cal-grille__case:first-child {
+  border-left: 0;
+}
+
+.cal-grille__case.est-aujourdhui {
+  color: var(--terracotta);
+  font-weight: 700;
+}
+
+.cal-grille__aujourdhui {
+  align-items: center;
+  background: var(--terracotta);
+  border-radius: 50%;
+  color: var(--papier, #fff);
+  display: inline-flex;
+  height: 24px;
+  justify-content: center;
+  margin: -4px 0 0 -6px;
+  width: 24px;
+}
+
+.cal-barre {
+  background: color-mix(in srgb, var(--terracotta) 9%, transparent);
+  border-left: 2px solid var(--terracotta);
+  color: var(--terracotta);
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  height: 26px;
+  line-height: 26px;
+  overflow: hidden;
+  padding: 0 8px;
+  position: absolute;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.cal-barre:hover {
+  background: color-mix(in srgb, var(--terracotta) 16%, transparent);
+}
+
+/* Stages deja passes du mois en cours : discrets, en gris. */
+.cal-barre.est-passe {
+  background: color-mix(in srgb, var(--estompe) 12%, transparent);
+  border-left-color: var(--estompe);
+  color: var(--estompe);
+}
+
+.cal-barre.est-passe:hover {
+  background: color-mix(in srgb, var(--estompe) 20%, transparent);
+}
+
+@media (max-width: 640px) {
+  .cal-mois {
+    display: none;
+  }
 }
 
 /* ---------- le lieu ---------- */
@@ -731,6 +1032,9 @@ figcaption,
 }
 
 .lieu__texte p {
+  font-family: var(--font-texte);
+  font-size: 17px;
+  line-height: 1.65;
   margin: 0 0 16px;
   max-width: 46ch;
 }
@@ -867,6 +1171,9 @@ figcaption,
 }
 
 .prose {
+  font-family: var(--font-texte);
+  font-size: 17px;
+  line-height: 1.65;
   max-width: 65ch;
 }
 
@@ -986,6 +1293,27 @@ figcaption,
   max-width: 720px;
 }
 
+/* presentation du lieu quand le stage n a pas de description propre */
+.detail__accueil {
+  font-family: var(--font-texte);
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: 62ch;
+}
+
+.detail__accueil-photo {
+  margin: 0 0 22px;
+}
+
+.detail__accueil-photo .ph {
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+}
+
+.detail__accueil p {
+  margin: 0 0 16px;
+}
+
 /* encadre « infos pratiques » */
 .infos {
   background: var(--bande);
@@ -1087,7 +1415,8 @@ figcaption,
 .notice {
   border-left: 2px solid var(--filet);
   color: var(--estompe);
-  font-size: 15px;
+  font-family: var(--font-texte);
+  font-size: 15.5px;
   margin-top: 34px;
   max-width: 65ch;
   padding: 4px 0 4px 18px;

@@ -3,15 +3,13 @@
 import Link from 'next/link'
 import React, { useMemo, useState } from 'react'
 
-import { compactRange, monthLabel, parseStageDate } from '@/lib/dates'
+import { compactRange, compactRangeTokens, monthLabel, parseStageDate } from '@/lib/dates'
 import { EMAIL } from '@/lib/site'
-import { stageTag, type StageTag } from '@/lib/stage-tag'
 import type { StageSummary } from '@/lib/stages'
 
 type PreparedStage = StageSummary & {
   end: Date
   start: Date
-  tag: StageTag
 }
 
 type MonthGroup = {
@@ -20,28 +18,20 @@ type MonthGroup = {
   stages: PreparedStage[]
 }
 
-// Ordre stable des filtres ; seules les disciplines presentes sont affichees.
-const FILTER_ORDER: { key: StageTag['key']; label: string }[] = [
-  { key: 'yoga', label: 'Yoga' },
-  { key: 'qigong', label: 'Qi gong' },
-  { key: 'meditation', label: 'Méditation' },
-  { key: 'retraite', label: 'Retraite' },
-  { key: 'default', label: 'Autres' },
-]
+const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
 
+// Prepare tous les stages recus (la grille montre aussi ceux deja passes du
+// mois en cours) ; le tri d exclusion des stages passes se fait ensuite, cote
+// liste seulement.
 function prepareStages(stages: StageSummary[]): PreparedStage[] {
-  const now = new Date()
-  const todayUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
-
   return stages
     .map((stage) => {
       const start = parseStageDate(stage.startDate)
       const end = parseStageDate(stage.endDate) || start
       if (!start || !end) return null
-      return { ...stage, end, start, tag: stageTag(`${stage.title} ${stage.summary || ''}`) }
+      return { ...stage, end, start }
     })
     .filter((stage): stage is PreparedStage => Boolean(stage))
-    .filter((stage) => stage.end.getTime() >= todayUTC)
     .sort((a, b) => a.start.getTime() - b.start.getTime())
 }
 
@@ -64,17 +54,221 @@ function groupByMonth(stages: PreparedStage[]): MonthGroup[] {
   return groups
 }
 
-export function CalendarClient({ stages }: { stages: StageSummary[] }) {
-  const prepared = useMemo(() => prepareStages(stages), [stages])
-  const [active, setActive] = useState<StageTag['key'] | 'tout'>('tout')
+function StageRow({ stage }: { stage: PreparedStage }) {
+  const isRange = stage.start.getTime() !== stage.end.getTime()
+  const meta = stage.organizer?.name || ''
 
-  const filters = useMemo(
-    () => FILTER_ORDER.filter((filter) => prepared.some((stage) => stage.tag.key === filter.key)),
-    [prepared],
+  return (
+    <Link className="stage" href={`/stages/${stage.slug}`}>
+      <span className="stage__dates">
+        {compactRangeTokens(stage.start, isRange ? stage.end : null).map((token, index) =>
+          token.weekday ? (
+            <span className="stage__jour" key={index}>
+              {token.text}
+            </span>
+          ) : (
+            <React.Fragment key={index}>{token.text}</React.Fragment>
+          ),
+        )}
+      </span>
+      <div className="stage__body">
+        <h3 className="stage__titre">{stage.title}</h3>
+        {stage.summary ? <p className="stage__desc">{stage.summary}</p> : null}
+      </div>
+      <span className="stage__meta">
+        {meta ? meta : null}
+        {stage.status === 'full' ? <span className="stage__complet">complet</span> : null}
+      </span>
+      <span aria-hidden="true" className="stage__fleche">
+        →
+      </span>
+    </Link>
   )
+}
 
-  const visible = active === 'tout' ? prepared : prepared.filter((stage) => stage.tag.key === active)
-  const groups = groupByMonth(visible)
+type BarSegment = {
+  continuesLeft: boolean
+  continuesRight: boolean
+  endCol: number
+  lane: number
+  stage: PreparedStage
+  startCol: number
+}
+
+type WeekRow = {
+  days: (number | null)[]
+  lanes: number
+  segments: BarSegment[]
+}
+
+function buildWeeks(year: number, month: number, events: PreparedStage[]): WeekRow[] {
+  const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  const monthStart = Date.UTC(year, month, 1)
+  const monthEnd = Date.UTC(year, month, daysInMonth)
+  const weekCount = Math.ceil((offset + daysInMonth) / 7)
+
+  return Array.from({ length: weekCount }, (_, week) => {
+    const days = Array.from({ length: 7 }, (_, col) => {
+      const day = week * 7 + col - offset + 1
+      return day >= 1 && day <= daysInMonth ? day : null
+    })
+
+    const segments: BarSegment[] = []
+    for (const stage of events) {
+      const startDay = stage.start.getTime() < monthStart ? 1 : stage.start.getUTCDate()
+      const endDay = stage.end.getTime() > monthEnd ? daysInMonth : stage.end.getUTCDate()
+      const startIndex = offset + startDay - 1
+      const endIndex = offset + endDay - 1
+      const weekStart = week * 7
+      const weekEnd = weekStart + 6
+      if (endIndex < weekStart || startIndex > weekEnd) continue
+
+      segments.push({
+        continuesLeft: startIndex < weekStart || stage.start.getTime() < monthStart,
+        continuesRight: endIndex > weekEnd || stage.end.getTime() > monthEnd,
+        endCol: Math.min(endIndex, weekEnd) - weekStart,
+        lane: segments.length,
+        stage,
+        startCol: Math.max(startIndex, weekStart) - weekStart,
+      })
+    }
+
+    return { days, lanes: segments.length, segments }
+  })
+}
+
+function MonthView({ stages }: { stages: PreparedStage[] }) {
+  const now = new Date()
+  const todayYear = now.getUTCFullYear()
+  const todayMonth = now.getUTCMonth()
+  const todayDay = now.getUTCDate()
+  const todayUTC = Date.UTC(todayYear, todayMonth, todayDay)
+
+  // Navigation bornee : du mois courant au mois du dernier stage a venir.
+  const firstKey = todayYear * 12 + todayMonth
+  const lastKey = stages.reduce(
+    (max, stage) => Math.max(max, stage.end.getUTCFullYear() * 12 + stage.end.getUTCMonth()),
+    firstKey,
+  )
+  const initialKey = stages.length
+    ? Math.min(
+        Math.max(stages[0].start.getUTCFullYear() * 12 + stages[0].start.getUTCMonth(), firstKey),
+        lastKey,
+      )
+    : firstKey
+
+  const [monthKey, setMonthKey] = useState(initialKey)
+
+  const year = Math.floor(monthKey / 12)
+  const month = monthKey % 12
+  const monthStart = Date.UTC(year, month, 1)
+  const monthEnd = Date.UTC(year, month + 1, 0)
+
+  const events = stages.filter(
+    (stage) => stage.start.getTime() <= monthEnd && stage.end.getTime() >= monthStart,
+  )
+  const weeks = buildWeeks(year, month, events)
+
+  const changeMonth = (delta: number) => {
+    setMonthKey((key) => Math.min(Math.max(key + delta, firstKey), lastKey))
+  }
+
+  return (
+    <div className="cal-mois">
+      <div className="cal-mois__entete">
+        <h2 className="cal__month-label">{monthLabel(month, year)}</h2>
+        <div className="cal-mois__nav">
+          <button
+            aria-label="Mois précédent"
+            className="cal-mois__fleche"
+            disabled={monthKey <= firstKey}
+            onClick={() => changeMonth(-1)}
+            type="button"
+          >
+            ←
+          </button>
+          <button
+            aria-label="Mois suivant"
+            className="cal-mois__fleche"
+            disabled={monthKey >= lastKey}
+            onClick={() => changeMonth(1)}
+            type="button"
+          >
+            →
+          </button>
+        </div>
+      </div>
+
+      <div aria-hidden="true" className="cal-grille__jours">
+        {WEEKDAYS.map((day) => (
+          <span className="cal-grille__jour" key={day}>
+            {day}
+          </span>
+        ))}
+      </div>
+
+      {weeks.map((week, weekIndex) => {
+        const cellHeight = Math.max(86, 56 + week.lanes * 30)
+        return (
+          <div className="cal-grille__semaine" key={weekIndex}>
+            {week.days.map((day, col) => {
+              const isToday =
+                day !== null && year === todayYear && month === todayMonth && day === todayDay
+              return (
+                <div
+                  className={isToday ? 'cal-grille__case est-aujourdhui' : 'cal-grille__case'}
+                  key={col}
+                  style={{ minHeight: cellHeight }}
+                >
+                  {isToday ? <span className="cal-grille__aujourdhui">{day}</span> : day}
+                </div>
+              )
+            })}
+            {week.segments.map((segment) => {
+              const isRange = segment.stage.start.getTime() !== segment.stage.end.getTime()
+              const isPast = segment.stage.end.getTime() < todayUTC
+              const padLeft = segment.continuesLeft ? 0 : 5
+              const padRight = segment.continuesRight ? 0 : 5
+              const radius = `${segment.continuesLeft ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesLeft ? 0 : 3}px`
+              return (
+                <Link
+                  aria-label={`${segment.stage.title}, ${compactRange(segment.stage.start, isRange ? segment.stage.end : null)}`}
+                  className={isPast ? 'cal-barre est-passe' : 'cal-barre'}
+                  href={`/stages/${segment.stage.slug}`}
+                  key={`${segment.stage.id}-${segment.lane}`}
+                  style={{
+                    borderRadius: radius,
+                    bottom: 10 + segment.lane * 30,
+                    left: `calc(${(segment.startCol / 7) * 100}% + ${padLeft}px)`,
+                    width: `calc(${((segment.endCol - segment.startCol + 1) / 7) * 100}% - ${padLeft + padRight}px)`,
+                  }}
+                >
+                  {segment.continuesLeft ? '… ' : ''}
+                  {segment.stage.title}
+                </Link>
+              )
+            })}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function CalendarClient({
+  stages,
+  upcoming,
+}: {
+  stages: StageSummary[]
+  upcoming: StageSummary[]
+}) {
+  // stages = tout le mois en cours et au dela (grille) ; upcoming = les
+  // prochains stages seulement (liste), identiques au reste du site.
+  const prepared = useMemo(() => prepareStages(stages), [stages])
+  const preparedUpcoming = useMemo(() => prepareStages(upcoming), [upcoming])
+
+  const groups = groupByMonth(preparedUpcoming)
 
   if (prepared.length === 0) {
     return (
@@ -89,58 +283,14 @@ export function CalendarClient({ stages }: { stages: StageSummary[] }) {
 
   return (
     <div className="wrap cal">
-      {filters.length > 1 ? (
-        <div className="cal-filtres" role="group" aria-label="Filtrer par discipline">
-          <button
-            aria-pressed={active === 'tout'}
-            className={active === 'tout' ? 'cal-filtre is-active' : 'cal-filtre'}
-            onClick={() => setActive('tout')}
-            type="button"
-          >
-            Tout
-          </button>
-          {filters.map((filter) => (
-            <button
-              aria-pressed={active === filter.key}
-              className={active === filter.key ? 'cal-filtre is-active' : 'cal-filtre'}
-              key={filter.key}
-              onClick={() => setActive(filter.key)}
-              type="button"
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <MonthView stages={prepared} />
 
       {groups.map((group) => (
         <section className="cal__month" key={group.key}>
           <h2 className="cal__month-label">{group.label}</h2>
-          {group.stages.map((stage) => {
-            const isRange = stage.start.getTime() !== stage.end.getTime()
-            const meta = stage.organizer?.name
-              ? `${stage.tag.label.toLowerCase()} · ${stage.organizer.name}`
-              : stage.tag.label.toLowerCase()
-
-            return (
-              <Link className="stage" href={`/stages/${stage.slug}`} key={stage.id}>
-                <span className="stage__dates">
-                  {compactRange(stage.start, isRange ? stage.end : null)}
-                </span>
-                <div className="stage__body">
-                  <h3 className="stage__titre">{stage.title}</h3>
-                  {stage.summary ? <p className="stage__desc">{stage.summary}</p> : null}
-                </div>
-                <span className="stage__meta">
-                  {meta}
-                  {stage.status === 'full' ? <span className="stage__complet">complet</span> : null}
-                </span>
-                <span aria-hidden="true" className="stage__fleche">
-                  →
-                </span>
-              </Link>
-            )
-          })}
+          {group.stages.map((stage) => (
+            <StageRow key={stage.id} stage={stage} />
+          ))}
         </section>
       ))}
     </div>
