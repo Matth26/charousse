@@ -3,6 +3,8 @@ export const EMAIL = 'accueil.charousse@gmail.com'
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/charousse_/'
 
+export const PAYASSO_URL = 'https://www.payasso.fr/association-charousse-terre-davenir/adhesion'
+
 /** Image importee dans Payload, servie par la route media (disque en dev, R2 en prod). */
 export function mediaFile(filename: string) {
   return `/api/media/file/${filename}`
