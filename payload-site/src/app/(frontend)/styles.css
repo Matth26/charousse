@@ -2283,9 +2283,24 @@ figcaption,
   color: var(--encre);
   font-family: var(--font-serif);
   font-size: clamp(22px, 3vw, 31px);
+  font-style: italic;
   line-height: 1.38;
   margin: 22px 0 0;
   max-width: 28ch;
+  padding-left: clamp(18px, 2.5vw, 28px);
+  position: relative;
+}
+
+.seasonal-issue__excerpt::before {
+  background: var(--terracotta);
+  border-radius: 999px;
+  content: '';
+  height: 100%;
+  left: 0;
+  opacity: 0.85;
+  position: absolute;
+  top: 0;
+  width: 2px;
 }
 
 .seasonal-issue__hero {
@@ -2304,6 +2319,25 @@ figcaption,
 
 .seasonal-issue__content {
   padding-bottom: clamp(32px, 6vw, 68px);
+}
+
+.seasonal-issue__signature {
+  border-top: 1px solid var(--filet);
+  color: var(--estompe);
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-style: italic;
+  gap: 2px;
+  margin-top: clamp(38px, 6vw, 68px);
+  padding-top: 20px;
+}
+
+.seasonal-issue__signature strong {
+  color: var(--encre);
+  font-size: 21px;
+  font-weight: 500;
 }
 
 .seasonal-block + .seasonal-block {
@@ -2359,14 +2393,32 @@ figcaption,
   text-align: center;
 }
 
+/* Plus spécifique que `.prose a`, qui sinon recolore le libellé en terracotta. */
+.seasonal-block--cta .bouton {
+  color: var(--papier);
+  text-decoration: none;
+}
+
+.seasonal-block--cta .bouton:hover {
+  color: var(--papier);
+}
+
 .bouton--secondaire {
   background: transparent;
   border: 1px solid var(--terracotta);
   color: var(--terracotta);
 }
 
+.seasonal-block--cta .bouton--secondaire {
+  color: var(--terracotta);
+}
+
 .bouton--secondaire:hover {
   background: var(--terracotta);
+  color: var(--papier);
+}
+
+.seasonal-block--cta .bouton--secondaire:hover {
   color: var(--papier);
 }
 

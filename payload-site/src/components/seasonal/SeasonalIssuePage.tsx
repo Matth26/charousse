@@ -12,7 +12,7 @@ const SEASON_LABEL: Record<SeasonalIssue['season'], string> = {
   hiver: 'Hiver',
 }
 
-function isMedia(value: number | Media): value is Media {
+function isMedia(value: number | Media | null | undefined): value is Media {
   return typeof value === 'object' && value !== null
 }
 
@@ -26,7 +26,6 @@ export function SeasonalIssuePage({ issue }: { issue: SeasonalIssue }) {
   return (
     <article className="seasonal-issue">
       <header className="wrap seasonal-issue__header">
-        <span className="label entete-page__label">{seasonalIssueLabel(issue)}</span>
         <h1 className="entete-page__titre">{issue.title}</h1>
         <p className="seasonal-issue__excerpt">{issue.excerpt}</p>
       </header>
@@ -45,6 +44,10 @@ export function SeasonalIssuePage({ issue }: { issue: SeasonalIssue }) {
       ) : null}
       <div className="wrap article seasonal-issue__content">
         <SeasonalBlocks blocks={issue.blocks} />
+        <footer className="seasonal-issue__signature">
+          <span>À bientôt,</span>
+          <strong>L’équipe de Charousse</strong>
+        </footer>
       </div>
     </article>
   )

@@ -36,7 +36,6 @@ export default async function SeasonalIssueIndexPage() {
   if (!latest) {
     return (
       <article className="wrap article seasonal-issue__empty">
-        <span className="label">Au fil des saisons</span>
         <h1>La prochaine rubrique arrive bientôt.</h1>
         <p>Revenez prochainement pour découvrir les nouvelles de Charousse.</p>
       </article>

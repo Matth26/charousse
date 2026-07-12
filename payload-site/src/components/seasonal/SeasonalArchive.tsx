@@ -6,7 +6,7 @@ import type { Media, SeasonalIssue } from '@/payload-types'
 
 import { seasonalIssueLabel } from './SeasonalIssuePage'
 
-function isMedia(value: number | Media): value is Media {
+function isMedia(value: number | Media | null | undefined): value is Media {
   return typeof value === 'object' && value !== null
 }
 

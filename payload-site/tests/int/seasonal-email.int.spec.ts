@@ -121,6 +121,26 @@ describe('seasonal email helpers', () => {
       else process.env.PUBLIC_SITE_URL = previousURL
     }
   })
+
+  it('renders the complete email without a hero image', async () => {
+    const previousURL = process.env.PUBLIC_SITE_URL
+    process.env.PUBLIC_SITE_URL = 'https://charousse.fr'
+    try {
+      const issue = issueFixture()
+      const { html } = await renderSeasonalEmail({
+        ...issue,
+        blocks: issue.blocks?.filter((block) => block.blockType !== 'image'),
+        heroImage: null,
+      })
+      expect(html).toContain('Été 2026')
+      expect(html).toContain(issue.title)
+      expect(html).toContain('{{ unsubscribe }}')
+      expect(html).not.toContain('charousse-lg.jpg')
+    } finally {
+      if (previousURL === undefined) delete process.env.PUBLIC_SITE_URL
+      else process.env.PUBLIC_SITE_URL = previousURL
+    }
+  })
 })
 
 describe('Brevo client', () => {

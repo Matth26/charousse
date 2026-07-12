@@ -119,9 +119,11 @@ export const SeasonalIssues: CollectionConfig = {
             {
               name: 'heroImage',
               type: 'upload',
-              label: 'Image principale',
+              admin: {
+                description: 'Facultative. Utilisée comme couverture sur le site, dans les archives et pour le partage.',
+              },
+              label: 'Image principale (facultative)',
               relationTo: 'media',
-              required: true,
             },
             {
               name: 'heroImagePosition',

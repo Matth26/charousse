@@ -374,7 +374,10 @@ export interface SeasonalIssue {
    */
   slug: string;
   excerpt: string;
-  heroImage: number | Media;
+  /**
+   * Facultative. Utilisée comme couverture sur le site, dans les archives et pour le partage.
+   */
+  heroImage?: (number | null) | Media;
   heroImagePosition?: ('center' | 'top' | 'bottom') | null;
   blocks?:
     | (

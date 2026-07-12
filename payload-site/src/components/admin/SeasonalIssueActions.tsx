@@ -1,6 +1,12 @@
 'use client'
 
-import { Button, toast, useDocumentInfo, useFormFields, useFormModified } from '@payloadcms/ui'
+import {
+  Button,
+  toast,
+  useDocumentInfo,
+  useFormBackgroundProcessing,
+  useFormFields,
+} from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 
@@ -34,17 +40,17 @@ function formatDate(value: string | null) {
 /** Protected server routes own the actual sync; this component only presents its state. */
 export function SeasonalIssueActions() {
   const { id } = useDocumentInfo()
-  const modified = useFormModified()
+  const autosaving = useFormBackgroundProcessing()
   const router = useRouter()
   const campaignID = useFormFields(([fields]) => fields?.brevoCampaignId?.value as number | null)
   const [syncing, setSyncing] = useState(false)
   const [status, setStatus] = useState<SyncStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
-  const previewDisabled = !id || modified || syncing
+  const previewDisabled = !id || autosaving || syncing
   const syncDisabled = previewDisabled || Boolean(status?.campaignID && !status.canUpdateRemote)
 
   useEffect(() => {
-    if (!id || modified) return
+    if (!id || autosaving) return
     let active = true
     void fetch(`/api/seasonal-issues/${id}/sync-status`, { cache: 'no-store' })
       .then(async (response) => {
@@ -63,10 +69,10 @@ export function SeasonalIssueActions() {
     return () => {
       active = false
     }
-  }, [id, modified])
+  }, [id, autosaving])
 
   const synchronize = async () => {
-    if (!id || modified || syncing || (status?.campaignID && !status.canUpdateRemote)) return
+    if (!id || autosaving || syncing || (status?.campaignID && !status.canUpdateRemote)) return
     if (!campaignID && !window.confirm('Créer un brouillon de campagne dans Brevo ?')) return
 
     setSyncing(true)
@@ -101,8 +107,8 @@ export function SeasonalIssueActions() {
 
   const isImmutable = Boolean(status?.campaignID && !status.canUpdateRemote)
   const visibleCampaignID = status?.campaignID || campaignID || null
-  const statusText = modified
-    ? 'Enregistrer d’abord'
+  const statusText = autosaving
+    ? 'Enregistrement…'
     : statusError
       ? 'État indisponible'
       : isImmutable
@@ -133,7 +139,7 @@ export function SeasonalIssueActions() {
         tooltip="Ouvrir l’aperçu du site dans un nouvel onglet"
         url={`/admin-preview/rubrique/${id}`}
       >
-        Aperçu site
+        Site
       </Button>
       <Button
         buttonStyle="secondary"
@@ -145,7 +151,7 @@ export function SeasonalIssueActions() {
         tooltip="Ouvrir l’aperçu de l’email dans un nouvel onglet"
         url={`/api/seasonal-issues/${id}/email-preview`}
       >
-        Aperçu email
+        Email
       </Button>
       <Button
         buttonStyle={syncDisabled ? 'secondary' : 'primary'}
@@ -153,13 +159,19 @@ export function SeasonalIssueActions() {
         margin={false}
         onClick={synchronize}
         size="small"
-        tooltip={modified ? 'Enregistrez les modifications avant de synchroniser' : undefined}
+        tooltip={
+          autosaving
+            ? 'Enregistrement automatique en cours'
+            : visibleCampaignID
+              ? 'Mettre à jour le brouillon dans Brevo'
+              : 'Créer un brouillon dans Brevo'
+        }
         type="button"
       >
-        {syncing ? 'Synchronisation…' : visibleCampaignID ? 'Mettre à jour Brevo' : 'Créer dans Brevo'}
+        {syncing ? 'Synchro…' : visibleCampaignID ? 'Mettre à jour Brevo' : 'Créer Brevo'}
       </Button>
       <span
-        className={`seasonal-actions__status seasonal-actions__status--${modified ? 'pending' : status?.state || 'loading'}`}
+        className={`seasonal-actions__status seasonal-actions__status--${autosaving ? 'saving' : status?.state || 'loading'}`}
         title={statusDetails || undefined}
       >
         <span aria-hidden="true" className="seasonal-actions__status-dot" />

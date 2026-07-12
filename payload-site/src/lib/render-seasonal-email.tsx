@@ -27,7 +27,7 @@ export async function renderSeasonalEmail(issue: SeasonalIssue): Promise<Rendere
 
   const siteURL = getPublicSiteURL()
   const publicIssueURL = toAbsoluteEmailURL(`/rubrique/${issue.slug}`, siteURL)
-  const hero = getSeasonalEmailImage(issue.heroImage, siteURL)
+  const hero = issue.heroImage ? getSeasonalEmailImage(issue.heroImage, siteURL) : null
   const html = await render(
     <SeasonalIssueEmail hero={hero} issue={issue} publicIssueURL={publicIssueURL} siteURL={siteURL} />,
   )

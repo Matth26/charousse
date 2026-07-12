@@ -1,17 +1,17 @@
 /**
- * Recrée dans Payload la dernière rubrique saisonnière historique (été 2020)
+ * Recrée dans Payload la rubrique saisonnière estivale 2026
  * à partir de l'ancien email Brevo fourni. Les images sont volontairement
  * laissées à l'éditeur : le document est enregistré comme brouillon.
  *
  * Usage :
- *   pnpm payload run scripts/import-seasonal-summer-2020.ts
+ *   pnpm payload run scripts/import-seasonal-summer-2026.ts
  */
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
 
-const slug = 'rubrique-saisonniere-estivale-2020'
+const slug = 'rubrique-saisonniere-estivale-2026'
 
 async function run() {
   const payload = await getPayload({ config })
@@ -107,11 +107,11 @@ Michel
     emailWebLinkLabel: 'Lire cette rubrique sur le site',
     excerpt:
       "Inspirations et touches frappées sur clavier afin d’évoquer quelques parfums de l’été et les accueils à Charousse.",
-    publicationDate: '2020-06-01T00:00:00.000Z',
+    publicationDate: '2026-06-01T00:00:00.000Z',
     season: 'ete' as const,
     slug,
     title: 'Rubrique saisonnière estivale',
-    year: 2020,
+    year: 2026,
   }
 
   const existing = await payload.find({
@@ -135,7 +135,7 @@ Michel
       })
 
   payload.logger.info(
-    `Rubrique été 2020 ${existing.docs[0] ? 'mise à jour' : 'créée'} en brouillon (ID ${issue.id}). Ajoutez l’image principale et les photos avant publication.`,
+    `Rubrique été 2026 ${existing.docs[0] ? 'mise à jour' : 'créée'} en brouillon (ID ${issue.id}). Ajoutez l’image principale et les photos avant publication.`,
   )
 }
 

@@ -2,8 +2,8 @@
   .seasonal-actions {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: calc(var(--base) * 0.35);
+    flex-wrap: nowrap;
+    gap: calc(var(--base) * 0.25);
     min-width: 0;
 
     .btn {
@@ -46,6 +46,7 @@
       background: var(--theme-error-500);
     }
 
+    &__status--saving &__status-dot,
     &__status--syncing &__status-dot {
       background: var(--theme-success-400);
       animation: seasonal-actions-pulse 1s ease-in-out infinite alternate;
@@ -54,6 +55,7 @@
 
   @media (max-width: 1024px) {
     .seasonal-actions {
+      flex-wrap: wrap;
       padding: calc(var(--base) * 0.35) var(--gutter-h);
     }
   }
