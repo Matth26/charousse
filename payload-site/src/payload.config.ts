@@ -77,6 +77,13 @@ export default buildConfig({
     push: false,
   }),
   logger: isProduction ? cloudflareLogger : undefined,
+  upload: {
+    abortOnLimit: true,
+    limits: {
+      fileSize: 20 * 1024 * 1024,
+    },
+    responseOnLimit: 'Cette image dépasse la limite de 20 Mo.',
+  },
   // R2 en production ; disque local en dev/import (le proxy wrangler local ne
   // gere pas l upload binaire vers R2). L import de production (cutover) se fait
   // avec NODE_ENV=production pour cibler R2.

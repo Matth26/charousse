@@ -22,8 +22,20 @@ export function SeasonalArchive({ issues }: { issues: SeasonalIssue[] }) {
           return (
             <article className="seasonal-archive__item" key={issue.id}>
               {image ? (
-                <Link aria-label={`Lire ${issue.title}`} className="seasonal-archive__image" href={`/rubrique/${issue.slug}`}>
-                  <img alt={isMedia(issue.heroImage) ? issue.heroImage.alt || '' : ''} src={image.src} />
+                <Link
+                  aria-label={`Lire ${issue.title}`}
+                  className="seasonal-archive__image"
+                  href={`/rubrique/${issue.slug}`}
+                >
+                  <img
+                    alt={isMedia(issue.heroImage) ? issue.heroImage.alt || '' : ''}
+                    height={image.height}
+                    loading="lazy"
+                    sizes="(max-width: 720px) 100vw, 240px"
+                    src={image.src}
+                    srcSet={image.srcSet}
+                    width={image.width}
+                  />
                 </Link>
               ) : null}
               <div>
