@@ -1,6 +1,7 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import { sql } from '@payloadcms/db-d1-sqlite'
+import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-d1-sqlite'
 
-import { getDefaultAccessGuide } from '@/lib/default-access-guide'
+import { getDefaultAccessGuide } from '../lib/default-access-guide.ts'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE TABLE \`pages_blocks_access_guide_routes_steps\` (

@@ -1,6 +1,7 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import { sql } from '@payloadcms/db-d1-sqlite'
+import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-d1-sqlite'
 
-import { getDefaultTariffsPage } from '@/lib/default-tariffs-page'
+import { getDefaultTariffsPage } from '../lib/default-tariffs-page.ts'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE TABLE \`pages_blocks_pricing_grid_cards_items\` (

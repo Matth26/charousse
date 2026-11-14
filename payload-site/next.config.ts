@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
     ]
   },
   outputFileTracingRoot: dirname,
+  // Each build worker starts a local wrangler proxy (payload.config.ts); parallel
+  // starts race on .wrangler state (cloudflare/workerd#8417). Drop once fixed.
+  experimental: {
+    cpus: 1,
+  },
   images: {
     localPatterns: [
       {
