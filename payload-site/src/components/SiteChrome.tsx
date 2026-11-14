@@ -26,7 +26,9 @@ export function SiteChrome({
   footer?: SiteChromeFooter
 }) {
   const email = footer?.email || EMAIL
-  const social = footer?.social?.length ? footer.social : [{ label: 'Instagram', url: INSTAGRAM_URL }]
+  const social = footer?.social?.length
+    ? footer.social
+    : [{ label: 'Instagram', url: INSTAGRAM_URL }]
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -86,23 +88,15 @@ export function SiteChrome({
     return () => observer.disconnect()
   }, [pathname])
 
-  // Bascule la barre du mode transparent au mode papier. Sur l accueil, la
-  // couverture occupe l ecran : on attend d avoir defile la majeure partie de
-  // la photo avant de reafficher le fond papier. Ailleurs, des le premier pixel.
+  // Bascule la barre du mode transparent (accueil : posee sur la frise) au mode
+  // papier, des les premiers pixels de defilement.
   const isHome = pathname === '/'
   useEffect(() => {
-    const onScroll = () => {
-      const seuil = isHome ? window.innerHeight * 0.7 : 8
-      setScrolled(window.scrollY > seuil)
-    }
+    const onScroll = () => setScrolled(window.scrollY > 8)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [isHome])
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const close = () => {
     setOpen(false)
@@ -186,7 +180,9 @@ export function SiteChrome({
         ref={drawerRef}
       >
         <div className="drawer__head">
-          <span className="drawer__brand">Charousse</span>
+          <Link className="drawer__brand" href="/" onClick={close}>
+            Charousse
+          </Link>
           <button
             aria-label="Fermer le menu"
             className="drawer__close"
@@ -216,31 +212,79 @@ export function SiteChrome({
         {children}
       </main>
 
-      <footer className="pied wrap" ref={footerRef}>
-        <p className="pied__adhesion">
-          L’adhésion à l’association soutient le lieu, dès 10 € par an.{' '}
-          <Link href="/adhesion">Adhérer</Link>
-        </p>
-        <div className="pied__ligne">
-          <span>
-            {footer?.copyright ? `${footer.copyright}, ` : `©${new Date().getFullYear()} Charousse, `}
-            Association Charousse Terre d’Avenir · Vallée de la Sye, Vercors
-          </span>
-          <span className="pied__liens">
-            {social.map((item) => (
-              <a href={item.url} key={item.url} rel="noopener noreferrer" target="_blank">
-                {item.label}
-              </a>
-            ))}
-            <a href={`mailto:${email}`}>{email}</a>
-            {FOOTER_NAV.filter((item) =>
-              ['/plan', '/liens', '/mentions-legales', '/admin'].includes(item.href),
-            ).map((item) => (
-              <Link href={item.href} key={item.href}>
-                {item.label}
+      <footer className="pied" ref={footerRef}>
+        <div className="wrap">
+          <div className="pied__principal">
+            <div className="pied__lieu">
+              <Link className="pied__nom" href="/">
+                Charousse
               </Link>
-            ))}
-          </span>
+              <p className="pied__adresse">
+                Un lieu d’accueil et de partage
+                <br />
+                Vallée de la Sye · Vercors · Drôme
+              </p>
+              <a className="pied__mail" href={`mailto:${email}`}>
+                {email}
+              </a>
+            </div>
+
+            <nav aria-label="Liens utiles" className="pied__navigation">
+              <h2 className="label">Gardons le lien</h2>
+              <ul className="pied__liste">
+                {FOOTER_NAV.filter((item) => ['/plan', '/liens'].includes(item.href)).map(
+                  (item) => (
+                    <li key={item.href}>
+                      <Link href={item.href}>{item.label}</Link>
+                    </li>
+                  ),
+                )}
+                {social.map((item) => (
+                  <li key={item.url}>
+                    <a href={item.url} rel="noopener noreferrer" target="_blank">
+                      {item.label} <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="pied__adhesion">
+              <h2 className="label">Faire vivre le lieu</h2>
+              <p>
+                Votre adhésion soutient Charousse
+                <br />
+                et la vie de l’association. À prix libre.
+              </p>
+              <Link className="bouton bouton--ligne" href="/adhesion">
+                Adhérer à l’association <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="pied__bas">
+            <div className="pied__credits">
+              <span>
+                {footer?.copyright || `© ${new Date().getFullYear()} Charousse`} · Association
+                Charousse Terre d’Avenir
+              </span>
+              <span>
+                Dessins de{' '}
+                <a href="https://celinemolina.com/" rel="noopener noreferrer" target="_blank">
+                  Céline Molina
+                </a>
+              </span>
+            </div>
+            <nav aria-label="Informations légales" className="pied__liens">
+              {FOOTER_NAV.filter((item) => ['/mentions-legales', '/admin'].includes(item.href)).map(
+                (item) => (
+                  <Link href={item.href} key={item.href}>
+                    {item.label}
+                  </Link>
+                ),
+              )}
+            </nav>
+          </div>
         </div>
       </footer>
     </div>

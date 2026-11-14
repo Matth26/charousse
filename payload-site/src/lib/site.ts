@@ -3,6 +3,13 @@ export const EMAIL = 'accueil.charousse@gmail.com'
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/charousse_/'
 
+// Reglement des adhesions par cheque ou virement.
+export const ASSOCIATION = {
+  address: '106 chemin du Savelat, 26400 Gigors et Lozeron',
+  bic: 'CMCIFR2A',
+  iban: 'FR76 1027 8089 3100 0210 6630 149',
+  name: 'Charousse Terre d’Avenir',
+}
 export const PAYASSO_URL = 'https://www.payasso.fr/association-charousse-terre-davenir/adhesion'
 
 /** Image importee dans Payload, servie par la route media (disque en dev, R2 en prod). */
@@ -29,19 +36,18 @@ export const PHOTOS = {
 // En-tete : items principaux uniquement. Plan d acces et Liens vivent dans le
 // pied de page (toujours accessible) + un lien contextuel sur l accueil.
 export const NAV = [
-  { href: '/', label: 'Accueil' },
   { href: '/presentation', label: 'Présentation' },
   { href: '/calendrier', label: 'Calendrier' },
   { href: '/rubrique', label: 'Saisons' },
-  { href: '/tarifs', label: 'Tarifs' },
+  { href: '/tarifs-2', label: 'Tarifs' },
   { href: '/adhesion', label: 'Adhésion' },
-  { href: '/vallee', label: 'La vallée' },
+  { href: '/plan', label: 'Venir' },
 ]
 
 export const FOOTER_NAV = [
   { href: '/contact', label: 'Contact' },
   { href: '/presentation', label: 'Présentation' },
-  { href: '/tarifs', label: 'Tarifs' },
+  { href: '/tarifs-2', label: 'Tarifs' },
   { href: '/vallee', label: 'Vallée' },
   { href: '/plan', label: "Plan d'accès" },
   { href: '/liens', label: 'Liens' },

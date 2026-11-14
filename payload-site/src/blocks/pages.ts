@@ -313,13 +313,11 @@ const accessGuide: Block = {
       name: 'warningTitle',
       type: 'text',
       label: 'Titre de l’alerte',
-      required: true,
     },
     {
       name: 'warningBody',
       type: 'textarea',
       label: 'Texte de l’alerte',
-      required: true,
     },
     {
       name: 'notes',

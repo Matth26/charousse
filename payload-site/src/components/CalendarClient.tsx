@@ -20,6 +20,10 @@ type MonthGroup = {
 
 const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
 
+function normalize(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr')
+}
+
 // Prepare tous les stages recus (la grille montre aussi ceux deja passes du
 // mois en cours) ; le tri d exclusion des stages passes se fait ensuite, cote
 // liste seulement.
@@ -57,6 +61,8 @@ function groupByMonth(stages: PreparedStage[]): MonthGroup[] {
 function StageRow({ stage }: { stage: PreparedStage }) {
   const isRange = stage.start.getTime() !== stage.end.getTime()
   const meta = stage.organizer?.name || ''
+  const showSummary =
+    Boolean(stage.summary) && normalize(stage.summary || '') !== normalize(stage.title)
 
   return (
     <Link className="stage" href={`/stages/${stage.slug}`}>
@@ -73,7 +79,7 @@ function StageRow({ stage }: { stage: PreparedStage }) {
       </span>
       <div className="stage__body">
         <h3 className="stage__titre">{stage.title}</h3>
-        {stage.summary ? <p className="stage__desc">{stage.summary}</p> : null}
+        {showSummary ? <p className="stage__desc">{stage.summary}</p> : null}
       </div>
       <span className="stage__meta">
         {meta ? meta : null}

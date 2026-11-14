@@ -44,9 +44,8 @@ export function getDefaultAccessGuide(): AccessGuide {
         ],
       },
     ],
-    warningTitle: 'Attention avec Google Maps',
-    warningBody:
-      'En passant par Gigors, Google Maps peut proposer des chemins non carrossables. Préférez Waze ou suivez les indications ci-dessus en restant sur la route goudronnée.',
+    warningTitle: '',
+    warningBody: '',
     notes: [
       {
         title: 'Depuis Crest ou Valence : train et bus',

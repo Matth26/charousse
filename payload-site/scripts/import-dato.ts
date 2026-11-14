@@ -2,7 +2,8 @@
  * Import du contenu DatoCMS vers Payload.
  *
  * Usage :
- *   pnpm payload run scripts/import-dato.ts
+ *   pnpm payload run scripts/import-dato.ts                      (stages + organisateurs)
+ *   DATO_IMPORT_FULL=1 pnpm payload run scripts/import-dato.ts   (tout, ecrase pages et medias)
  *
  * Le token DatoCMS est lu depuis DATO_API_TOKEN (env) ou, a defaut,
  * depuis le fichier .env a la racine du depot (../.env).
@@ -147,10 +148,16 @@ async function run() {
   const warnings: string[] = []
   const counts = { organizers: 0, stages: 0, pages: 0, media: 0 }
 
+  // Par defaut, seuls les stages et organisateurs sont resynchronises : les pages,
+  // medias et reglages sont desormais edites dans Payload. DATO_IMPORT_FULL=1
+  // refait l import complet (ecrase les pages et supprime tous les medias).
+  const full = process.env.DATO_IMPORT_FULL === '1'
+
   // Table rase : chaque import repart d un etat propre et deterministe.
   // Suppression document par document (D1 limite le nombre de parametres SQL,
   // donc pas de delete en masse). Ordre : ce qui reference d abord.
-  for (const collection of ['pages', 'stages', 'organizers', 'media'] as const) {
+  const wiped = full ? (['pages', 'stages', 'organizers', 'media'] as const) : (['stages'] as const)
+  for (const collection of wiped) {
     const { docs } = await payload.find({ collection, depth: 0, pagination: false })
     for (const doc of docs) {
       await payload.delete({ collection, id: doc.id })
@@ -294,6 +301,8 @@ async function run() {
     }
   }
 
+  if (!full) return finish()
+
   // --- 2. Pages + blocs + medias ---
   const pagesData = await dato<{ allPages: DatoPage[] }>(
     `query {
@@ -404,14 +413,18 @@ async function run() {
     },
   })
 
-  fs.rmSync(tmpDir, { recursive: true, force: true })
+  finish()
 
-  const summary = `Import DatoCMS termine — organisateurs: ${counts.organizers}, stages: ${counts.stages}, pages: ${counts.pages}, medias: ${counts.media}.${
-    warnings.length ? `\nAvertissements (${warnings.length}):\n- ${warnings.join('\n- ')}` : ''
-  }`
-  payload.logger.info(summary)
-  // Ecriture synchrone : process.exit(0) tronque parfois stdout bufferise.
-  fs.writeFileSync(path.join(os.tmpdir(), 'import-dato-summary.txt'), `${summary}\n`)
+  function finish() {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+
+    const summary = `Import DatoCMS termine — organisateurs: ${counts.organizers}, stages: ${counts.stages}, pages: ${counts.pages}, medias: ${counts.media}.${
+      warnings.length ? `\nAvertissements (${warnings.length}):\n- ${warnings.join('\n- ')}` : ''
+    }`
+    payload.logger.info(summary)
+    // Ecriture synchrone : process.exit(0) tronque parfois stdout bufferise.
+    fs.writeFileSync(path.join(os.tmpdir(), 'import-dato-summary.txt'), `${summary}\n`)
+  }
 }
 
 await run()

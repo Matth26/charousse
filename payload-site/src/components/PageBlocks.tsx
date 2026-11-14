@@ -79,10 +79,6 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
         if (block.blockType === 'pricingGrid') {
           return (
             <section className="tarifs-grid rv" key={block.id || index}>
-              <header className="tarifs-grid__head">
-                <h2>{block.heading}</h2>
-                {block.intro ? <p>{block.intro}</p> : null}
-              </header>
               <div className="tarifs-grid__cards">
                 {(block.cards || []).map((card, cardIndex) => (
                   <article
@@ -191,8 +187,7 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
           return (
             <section className="access-guide rv" key={block.id || index}>
               <div className="access-guide__intro">
-                <span className="label">Venir en voiture</span>
-                <h2>Rejoindre Charousse</h2>
+                <h2>En voiture</h2>
                 <PlainText text={block.intro} />
               </div>
 
@@ -232,12 +227,6 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
                   </section>
                 ))}
               </div>
-
-              <aside className="access-guide__warning">
-                <span className="label">À retenir</span>
-                <h2>{block.warningTitle}</h2>
-                <PlainText text={block.warningBody} />
-              </aside>
 
               {block.notes?.length ? (
                 <section className="access-guide__notes">

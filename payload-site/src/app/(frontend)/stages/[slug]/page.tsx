@@ -40,12 +40,18 @@ export default async function StagePage({ params }: Props) {
 
   const organizer = stage.organizer
 
-  // Evite d afficher deux fois le meme texte quand description == resume.
+  // Évite les répétitions entre le titre, le résumé et l'ouverture de la description.
   const summary = stage.summary?.trim() || ''
+  const normalizedTitle = normalize(stage.title)
+  const normalizedSummary = normalize(summary)
   const descriptionText = stage.description
     ? normalize(lexicalToText((stage.description as { root?: unknown }).root))
     : ''
-  const showDescription = Boolean(stage.description) && descriptionText !== normalize(summary)
+  const showSummary =
+    Boolean(summary) &&
+    normalizedSummary !== normalizedTitle &&
+    !descriptionText.startsWith(normalizedSummary)
+  const showDescription = Boolean(stage.description) && descriptionText !== normalizedSummary
 
   // Quand l organisateur n a pas rédigé de description, la colonne principale
   // reste vide a cote des infos pratiques : on presente alors le lieu.
@@ -55,9 +61,6 @@ export default async function StagePage({ params }: Props) {
   return (
     <>
       <header className="wrap entete-page">
-        <span className="label entete-page__label">
-          {formatStageDateRange(stage.startDate, stage.endDate)}
-        </span>
         <h1 className="entete-page__titre">{stage.title}</h1>
       </header>
 
@@ -68,7 +71,7 @@ export default async function StagePage({ params }: Props) {
 
         <div className="detail__grille">
           <div className="detail__main">
-            {summary ? <p className="detail__lead">{summary}</p> : null}
+            {showSummary ? <p className="detail__lead">{summary}</p> : null}
 
             {showDescription ? (
               <div className="prose">
@@ -140,7 +143,7 @@ export default async function StagePage({ params }: Props) {
                   <div className="infos__contact">
                     {organizer?.email ? (
                       <a className="bouton" href={`mailto:${organizer.email}`}>
-                        Écrire à l’organisateur
+                        {organizer.name ? `Écrire à ${organizer.name}` : 'Envoyer un e-mail'}
                       </a>
                     ) : null}
                     {organizer?.website ? (

@@ -17,7 +17,6 @@ export default async function CalendarPage() {
   return (
     <>
       <header className="wrap entete-page">
-        <span className="label entete-page__label">Yoga, Qi gong, méditation et retraites</span>
         <h1 className="entete-page__titre">Calendrier</h1>
       </header>
 

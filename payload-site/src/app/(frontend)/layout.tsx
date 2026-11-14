@@ -6,9 +6,12 @@ import { getSiteSettings } from '@/lib/settings'
 
 export const metadata = {
   description:
-    'Lieu privilégié au coeur de la Nature pour les pratiques de yoga, Qi gong, méditation et retraites dans le Vercors.',
+    'Charousse, maison d’accueil sous la falaise dans la vallée de la Sye (Vercors, Drôme). Stages et séjours : yoga, Qi gong, chant, danse, théâtre, méditation, jeûne, randonnées.',
   title: 'Charousse',
 }
+
+// Cloudflare Web Analytics : sans cookie, actif seulement si le jeton est defini au build.
+const analyticsToken = process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN
 
 export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
@@ -29,6 +32,13 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         >
           {children}
         </SiteChrome>
+        {analyticsToken && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: analyticsToken })}
+          />
+        )}
       </body>
     </html>
   )

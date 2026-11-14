@@ -9,24 +9,9 @@ export function getDefaultTariffsPage(): TariffsPageData {
     blocks: [
       {
         blockType: 'pricingGrid',
-        heading: 'Choisir sa formule',
-        intro:
-          'Pour une retraite individuelle, un séjour en groupe ou une venue à la carte, choisissez la formule qui correspond le mieux à votre manière de vivre Charousse.',
+        heading: 'Les façons de séjourner à Charousse',
         cards: [
           {
-            eyebrow: 'Retraite accompagnée',
-            title: 'Retraite Yogi individuelle',
-            price: '70 €',
-            unit: 'par jour',
-            secondaryPrice: '280 €',
-            secondaryLabel: 'du lundi midi au vendredi à 14 h',
-            description:
-              'Un temps de retraite au calme, nourri par le rythme de la maison et la pratique.',
-            featured: true,
-            items: [],
-          },
-          {
-            eyebrow: 'Venir ensemble',
             title: 'Séjour de groupe',
             featured: false,
             items: [
@@ -43,19 +28,33 @@ export function getDefaultTariffsPage(): TariffsPageData {
             ],
           },
           {
-            eyebrow: 'Composer son séjour',
-            title: 'À la carte',
+            title: 'Séjour individuel en chambre d’hôtes',
             featured: false,
             items: [
               { label: 'Nuitée', price: '28 €' },
               {
                 label: 'Journée sur place',
-                price: '25 € / personne',
+                price: '25 €',
                 detail: 'Déjeuner, boissons et salle de pratique, hors chauffage.',
               },
               { label: 'Repas', price: '20 €' },
               { label: 'Petit-déjeuner', price: '10 €' },
-              { label: 'Machine à laver', price: '5 €' },
+            ],
+          },
+          {
+            title: 'Retraite Yogi',
+            featured: false,
+            items: [
+              {
+                label: 'À la journée',
+                price: '70 €',
+                detail:
+                  'Un temps de retraite au calme, nourri par le rythme de la maison et la pratique.',
+              },
+              {
+                label: 'Du lundi midi au vendredi à 14 h',
+                price: '280 €',
+              },
             ],
           },
         ],
@@ -79,7 +78,7 @@ export function getDefaultTariffsPage(): TariffsPageData {
           },
           {
             title: 'Literie et équipements',
-            body: 'Nous fournissons le drap-housse, le drap plat, la taie d’oreiller et la couette.\n\nUne machine à laver de 5 kg est disponible contre une participation de 5 €. Internet est mis à disposition gratuitement. Le réseau téléphonique est accessible principalement aux abords de la maison.',
+            body: 'La maison accueille quinze personnes au plus.\n\nTout est fourni, à l’exception des serviettes de toilette.\n\nInternet est disponible gratuitement. Le réseau téléphonique est accessible principalement aux abords de la maison.\n\nUne machine à laver et un sèche-linge sont disponibles contre une participation de 5 €.',
           },
           {
             title: 'Organiser un stage',

@@ -69,8 +69,8 @@
   --texte: #45413a;
   --estompe: #6c685f;
   --estompe-fort: #5f5b52;
-  --terracotta: #a8501c;
-  --terracotta-clair: #b96a34;
+  --terracotta: #a34a2e;
+  --terracotta-clair: #b5604a;
   --filet: #d8d1bf;
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-body: var(--font-ui);
@@ -181,7 +181,10 @@ p {
 
 .lien::after {
   color: var(--terracotta);
-  content: ' \2192';
+  content: '\2192';
+  display: inline-block;
+  margin-left: 0.4em;
+  transition: transform 0.25s ease;
 }
 
 .lien:hover {
@@ -213,6 +216,7 @@ p {
   justify-content: center;
   letter-spacing: 0.1em;
   padding: 13px 24px;
+  text-align: center;
   text-decoration: none;
   text-transform: uppercase;
   transition:
@@ -399,11 +403,61 @@ figcaption,
   color: var(--encre);
 }
 
+/* Le trait terracotta se tire de gauche a droite au survol ; il reste pose
+   sous la page courante. */
+.nav__links a {
+  background: linear-gradient(var(--terracotta), var(--terracotta)) no-repeat 0 100% / 0 1.5px;
+  padding-bottom: 6px;
+}
+
 .nav__links a.is-active {
-  text-decoration: underline;
-  text-decoration-color: var(--terracotta);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 6px;
+  background-size: 100% 1.5px;
+}
+
+.nav__brand {
+  transition: color 0.2s ease;
+}
+
+.nav__brand:hover {
+  color: var(--terracotta);
+}
+
+.adherer__medaillon {
+  transition: transform 0.9s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nav__links a {
+    transition:
+      color 0.15s ease,
+      background-size 0.3s ease;
+  }
+
+  .nav__links a:hover {
+    background-size: 100% 1.5px;
+  }
+
+  .lien:hover::after {
+    transform: translateX(5px);
+  }
+
+  .adherer__medaillon:hover {
+    transform: scale(1.03);
+  }
+}
+
+/* A l ouverture de l accueil, la frise monte doucement dans la page, une seule fois. */
+@media (prefers-reduced-motion: no-preference) {
+  .couverture__frise {
+    animation: frise-entree 1.4s ease-out both;
+  }
+}
+
+@keyframes frise-entree {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 .nav__toggle {
@@ -523,132 +577,127 @@ figcaption,
 }
 
 /* ---------- nav superposee sur la couverture (accueil) ---------- */
-/* En haut de l accueil, la barre est transparente et se pose sur la photo ;
-   le nom sort de la barre (il est deja sur l image). Une fois la couverture
-   passee, la barre reprend le fond papier et le nom reapparait. */
+/* En haut de l accueil, la barre est transparente et se pose dans le ciel de
+   la frise ; le nom y sert de titre, en grand. Des qu on defile, la barre
+   reprend le fond papier et sa taille habituelle. */
 
 .site--accueil .nav {
-  backdrop-filter: none;
-  background: transparent;
   left: 0;
   position: fixed;
   right: 0;
 }
 
 .site--accueil .nav__brand {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition:
+    color 0.2s ease,
+    font-size 0.25s ease;
 }
 
-.site--accueil .nav__links a {
-  color: rgb(245 241 232 / 90%);
+.site--accueil .nav:not(.is-scrolled) {
+  backdrop-filter: none;
+  background: transparent;
 }
 
-.site--accueil .nav__links a:hover,
-.site--accueil .nav__links a.is-active {
-  color: #fff;
+.site--accueil .nav:not(.is-scrolled) .nav__brand {
+  font-size: clamp(36px, 4.2vw, 56px);
 }
 
-.site--accueil .nav__toggle {
-  border-color: rgb(245 241 232 / 55%);
-  color: var(--papier);
-}
-
-.site--accueil .nav.is-scrolled {
-  backdrop-filter: saturate(1.3) blur(10px);
-  background: color-mix(in srgb, var(--papier) 88%, transparent);
-}
-
-.site--accueil .nav.is-scrolled .nav__brand {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.site--accueil .nav.is-scrolled .nav__links a {
-  color: var(--estompe);
-}
-
-.site--accueil .nav.is-scrolled .nav__links a:hover,
-.site--accueil .nav.is-scrolled .nav__links a.is-active {
-  color: var(--encre);
-}
-
-.site--accueil .nav.is-scrolled .nav__toggle {
-  border-color: var(--filet);
+.site--accueil .nav:not(.is-scrolled) .nav__links a {
   color: var(--encre);
 }
 
 /* ---------- couverture (accueil) ---------- */
-/* La page d accueil s ouvre sur la photo pleine hauteur, comme une couverture ;
-   les pages interieures restent des « chapitres » typographiques. */
+/* La page d accueil s ouvre sur la frise de la falaise, collee en haut de l ecran.
+   Le dessin est scanne sur papier blanc : la fusion en multiplication le pose sur
+   le fond du site, et le masque dissout son bord bas (coupe nette du scan). */
 
-.couverture {
-  align-items: flex-end;
-  display: flex;
-  min-height: 100vh;
-  min-height: 100svh;
-  overflow: hidden;
-  position: relative;
-}
-
-.couverture__media {
-  inset: 0;
-  position: absolute;
-}
-
-.couverture__media img {
-  height: 100%;
+.couverture__frise {
+  aspect-ratio: 2400 / 960;
+  display: block;
+  margin-bottom: -5vw;
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 97%);
+  max-height: 720px;
+  mix-blend-mode: multiply;
   object-fit: cover;
+  object-position: 50% 60%;
   width: 100%;
 }
 
-/* Assombrit haut (lisibilite de la nav) et bas (lisibilite du nom). */
-.couverture__voile {
-  background: linear-gradient(
-    to bottom,
-    rgb(26 22 16 / 42%) 0%,
-    rgb(26 22 16 / 6%) 24%,
-    rgb(26 22 16 / 0%) 48%,
-    rgb(26 22 16 / 58%) 100%
-  );
-  inset: 0;
+.sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
   position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
-.couverture__contenu {
-  padding-bottom: clamp(28px, 6vh, 60px);
-  position: relative;
+@media (max-width: 700px) {
+  /* La frise entiere serait trop plate, un recadrage serre grossit trop le dessin :
+     on garde environ les deux tiers de la falaise, avec trois des quatre oiseaux. */
+  .couverture__frise {
+    aspect-ratio: 4 / 3;
+    margin-bottom: -6vw;
+    object-position: 66% 50%;
+  }
+
+  .site--accueil .nav__inner {
+    align-items: center;
+  }
+}
+
+/* ---------- adhesion (accueil) ---------- */
+
+.adherer {
+  align-items: center;
+  display: grid;
+  gap: 32px clamp(28px, 6vw, 90px);
+  grid-template-columns: 4fr 6fr;
+  padding-bottom: clamp(40px, 6vh, 80px);
+  padding-top: clamp(64px, 10vh, 120px);
+}
+
+.adherer__medaillon {
+  justify-self: center;
+  max-width: 360px;
   width: 100%;
 }
 
-.couverture__nom {
-  color: #f7f3ea;
+.adherer h2 {
+  color: var(--encre);
   font-family: var(--font-serif);
-  font-size: clamp(60px, 12vw, 150px);
+  font-size: clamp(34px, 4.5vw, 48px);
   font-weight: 500;
-  line-height: 0.9;
-  margin: 0 0 18px;
+  line-height: 1.1;
+  margin: 8px 0 18px;
 }
 
-.couverture__ligne {
-  align-items: baseline;
-  border-top: 1px solid rgb(245 241 232 / 40%);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
-  justify-content: space-between;
-  padding-top: 16px;
+.adherer p {
+  margin: 0;
 }
 
-.couverture__label {
-  color: rgb(245 241 232 / 92%);
+.adherer__texte {
+  font-family: var(--font-texte);
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: 44ch;
+}
+
+.adherer .lien {
+  margin-top: 26px;
+}
+
+@media (max-width: 800px) {
+  .adherer {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- statement phrase ---------- */
 
+/* Le bas est court : la photo de la maison doit suivre la phrase au plus pres. */
 .phrase {
-  padding-bottom: clamp(60px, 9vh, 110px);
+  padding-bottom: 0;
   padding-top: clamp(60px, 9vh, 110px);
 }
 
@@ -661,6 +710,10 @@ figcaption,
   margin: 0 0 26px;
   max-width: 870px;
   text-wrap: balance;
+}
+
+.phrase__pratiques {
+  line-height: 1.8;
 }
 
 /* ---------- stages index ---------- */
@@ -987,7 +1040,7 @@ figcaption,
 
 .lieu {
   padding-bottom: clamp(40px, 6vh, 80px);
-  padding-top: clamp(64px, 10vh, 120px);
+  padding-top: clamp(40px, 6vh, 72px);
 }
 
 .lieu__grille {
@@ -1117,11 +1170,6 @@ figcaption,
   padding-top: clamp(40px, 7vh, 84px);
 }
 
-.entete-page__label {
-  display: block;
-  margin-bottom: 14px;
-}
-
 .entete-page__titre {
   color: var(--encre);
   font-family: var(--font-serif);
@@ -1158,7 +1206,7 @@ figcaption,
   font-family: var(--font-texte);
   font-size: 18px;
   line-height: 1.7;
-  margin-bottom: clamp(64px, 10vh, 120px);
+  margin-bottom: 0;
   max-width: 760px;
 }
 
@@ -1168,7 +1216,6 @@ figcaption,
 }
 
 .adhesion__missions {
-  border-top: 1px solid var(--filet);
   margin-bottom: clamp(64px, 10vh, 120px);
   max-width: 980px;
   padding-top: clamp(36px, 5vw, 60px);
@@ -1193,7 +1240,6 @@ figcaption,
 }
 
 .adhesion__missions li {
-  border-top: 1px solid var(--filet);
   font-family: var(--font-texte);
   line-height: 1.55;
   padding: 15px 0 0 24px;
@@ -1243,6 +1289,11 @@ figcaption,
   padding: clamp(26px, 4vw, 42px);
 }
 
+.adhesion__card:only-child {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+
 .adhesion__card--soutien {
   background: var(--bande);
   border-top: 3px solid var(--terracotta);
@@ -1289,6 +1340,140 @@ figcaption,
   border-top: 1px solid var(--filet);
   margin-top: auto !important;
   padding-top: 20px;
+}
+
+.adhesion__carte {
+  align-self: center;
+  /* .rv isole le melange : le fond papier doit etre peint ici pour le multiply. */
+  background: var(--papier);
+  margin: 0;
+  text-align: center;
+}
+
+/* Le fond blanc de la carte se fond dans le papier. */
+.adhesion__carte img {
+  height: auto;
+  max-width: 100%;
+  mix-blend-mode: multiply;
+}
+
+.adhesion__carte figcaption {
+  color: var(--estompe);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-style: italic;
+}
+
+.adhesion__demande {
+  margin-bottom: clamp(56px, 8vh, 96px);
+  max-width: 980px;
+}
+
+.adhesion-form__grille {
+  display: grid;
+  gap: 18px 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 28px;
+}
+
+.adhesion-form__large {
+  grid-column: 1 / -1;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.champ > span {
+  color: var(--estompe-fort);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.champ input,
+.champ select {
+  background: transparent;
+  border: 1px solid var(--filet);
+  border-radius: 3px;
+  color: var(--encre);
+  min-height: 46px;
+  padding: 8px 12px;
+  width: 100%;
+}
+
+.champ input:focus-visible,
+.champ select:focus-visible {
+  border-color: var(--terracotta);
+  outline: 2px solid color-mix(in srgb, var(--terracotta) 30%, transparent);
+}
+
+.champ__erreur {
+  color: var(--terracotta);
+  font-size: 14px;
+}
+
+.case {
+  align-items: flex-start;
+  display: flex;
+  font-size: 15px;
+  gap: 12px;
+  line-height: 1.55;
+  margin-top: 14px;
+}
+
+.case input {
+  accent-color: var(--terracotta);
+  flex: 0 0 auto;
+  height: 18px;
+  margin-top: 3px;
+  width: 18px;
+}
+
+.adhesion-form__piege {
+  left: -9999px;
+  position: absolute;
+}
+
+.adhesion-form .bouton {
+  margin-top: 28px;
+}
+
+.adhesion-form .bouton:disabled {
+  opacity: 0.6;
+}
+
+.adhesion-form__merci {
+  background: var(--bande);
+  border-top: 3px solid var(--terracotta);
+  padding: clamp(26px, 4vw, 42px);
+}
+
+.adhesion-form__rib {
+  display: grid;
+  gap: 4px 20px;
+  grid-template-columns: max-content 1fr;
+  margin: 0 0 16px;
+}
+
+.adhesion-form__rib dt {
+  color: var(--estompe-fort);
+}
+
+.adhesion-form__rib dd {
+  color: var(--encre);
+  font-weight: 500;
+  margin: 0;
+}
+
+.adhesion-form__merci h3 {
+  color: var(--encre);
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 0 0 12px;
 }
 
 .adhesion__note {
@@ -1418,15 +1603,6 @@ figcaption,
 
 /* ---------- tarifs administrables ---------- */
 
-.tarifs-grid__head {
-  align-items: end;
-  display: grid;
-  gap: 20px clamp(28px, 6vw, 80px);
-  grid-template-columns: minmax(0, 0.8fr) minmax(280px, 1fr);
-  margin-bottom: 34px;
-}
-
-.tarifs-grid h2,
 .page-accordion h2,
 .page-notice h2,
 .page-cta h2 {
@@ -1436,14 +1612,6 @@ figcaption,
   font-weight: 500;
   line-height: 1.1;
   margin: 0;
-}
-
-.tarifs-grid__head > p {
-  color: var(--estompe-fort);
-  font-family: var(--font-texte);
-  line-height: 1.6;
-  margin: 0;
-  max-width: 56ch;
 }
 
 .tarifs-grid__cards {
@@ -1534,6 +1702,7 @@ figcaption,
 }
 
 .tarif-card__items > div {
+  align-items: center;
   border-top: 1px solid var(--filet);
   display: grid;
   gap: 5px;
@@ -1555,6 +1724,7 @@ figcaption,
   color: var(--terracotta);
   font-family: var(--font-serif);
   font-size: 20px;
+  transform: translateY(-2px);
   white-space: nowrap;
 }
 
@@ -2056,6 +2226,7 @@ figcaption,
   }
 
   .adhesion__missions ul,
+  .adhesion-form__grille,
   .adhesion__cards {
     grid-template-columns: 1fr;
   }
@@ -2068,7 +2239,6 @@ figcaption,
     margin-top: 28px !important;
   }
 
-  .tarifs-grid__head,
   .page-notice {
     grid-template-columns: 1fr;
   }
@@ -2532,38 +2702,116 @@ figcaption,
 /* ---------- footer ---------- */
 
 .pied {
+  background: var(--bande);
+  border-top: 1px solid var(--filet);
+  color: var(--texte);
+  font-size: 16px;
+  margin-top: clamp(20px, 4vh, 40px);
+}
+
+.pied__principal {
+  display: grid;
+  gap: 32px clamp(28px, 5vw, 72px);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.1fr);
+  padding: clamp(36px, 5vw, 64px) 0;
+}
+
+.pied__nom {
+  color: var(--encre);
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 48px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-bottom: 18px;
+  text-decoration: none;
+}
+
+.pied__adresse {
+  color: var(--estompe);
+  margin-bottom: 16px;
+}
+
+.pied__mail {
+  overflow-wrap: anywhere;
+}
+
+.pied .label {
+  margin-bottom: 18px;
+}
+
+.pied__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pied__liste a {
+  color: var(--texte);
+  display: inline-block;
+  padding: 5px 0;
+  text-decoration: none;
+}
+
+.pied__liste a:hover {
+  color: var(--terracotta);
+  text-decoration: underline;
+}
+
+.pied__adhesion p {
+  margin-bottom: 20px;
+}
+
+.pied__bas {
+  align-items: center;
   border-top: 1px solid var(--filet);
   color: var(--estompe);
-  font-size: 13.5px;
-  margin-top: clamp(20px, 4vh, 40px);
-  padding-bottom: 34px;
-  padding-top: 24px;
-}
-
-.pied__adhesion {
-  margin: 0 0 12px;
-}
-
-.pied__ligne {
-  align-items: baseline;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 28px;
+  font-size: 13px;
+  gap: 12px 32px;
   justify-content: space-between;
+  padding: 20px 0;
 }
 
-.pied a {
-  color: var(--estompe);
+.pied__credits {
+  display: grid;
+  gap: 4px;
 }
 
-.pied a:hover {
-  color: var(--terracotta);
+.pied__bas a {
+  color: inherit;
+}
+
+.pied__bas a:hover {
+  color: var(--encre);
 }
 
 .pied__liens {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 8px 24px;
+}
+
+@media (max-width: 900px) {
+  .pied__principal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pied__lieu {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 540px) {
+  .pied__principal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pied__adhesion {
+    border-top: 1px solid var(--filet);
+    padding-top: 28px;
+  }
 }
 
 /* ---------- empty state ---------- */
@@ -2590,7 +2838,7 @@ figcaption,
 @media (max-width: 900px) {
   .stage {
     grid-template-columns: 1fr;
-    padding: 18px 0;
+    padding: 18px 16px;
   }
 
   /* La fiche porte le descriptif complet : dans la liste compacte, garder un
@@ -2618,6 +2866,11 @@ figcaption,
 
   .lieu__photo-b {
     margin-top: 0;
+  }
+
+  /* Sur mobile, la maison passe avant le texte. */
+  .lieu__photo-a {
+    order: -1;
   }
 
   .lieu__legende-b {
