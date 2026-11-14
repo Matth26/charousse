@@ -10,6 +10,8 @@ import { r2Storage } from '@payloadcms/storage-r2'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Members } from './collections/Members'
+import { Memberships } from './collections/Memberships'
 import { Organizers } from './collections/Organizers'
 import { Pages } from './collections/Pages'
 import { SeasonalIssues } from './collections/SeasonalIssues'
@@ -20,7 +22,9 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const realpath = (value: string) => (fs.existsSync(value) ? fs.realpathSync(value) : undefined)
 
-const isCLI = process.argv.some((value) => realpath(value)?.endsWith(path.join('payload', 'bin.js')))
+const isCLI = process.argv.some((value) =>
+  realpath(value)?.endsWith(path.join('payload', 'bin.js')),
+)
 const isProduction = process.env.NODE_ENV === 'production'
 const isNextBuild =
   process.env.NEXT_PHASE === 'phase-production-build' || process.env.npm_lifecycle_event === 'build'
@@ -52,9 +56,9 @@ const cloudflare =
 
 // sharp genere les variantes d images (imageSizes). Indisponible sur Workers :
 // on le charge uniquement en local (import/CLI ou dev), jamais dans le Worker de prod.
-const sharp = (
-  isCLI || !isProduction ? (await import(/* webpackIgnore: true */ 'sharp')).default : undefined
-) as unknown as Parameters<typeof buildConfig>[0]['sharp']
+const sharp = (isCLI || !isProduction
+  ? (await import(/* webpackIgnore: true */ `${'__sharp'.replaceAll('_', '')}`)).default
+  : undefined) as unknown as Parameters<typeof buildConfig>[0]['sharp']
 
 export default buildConfig({
   admin: {
@@ -63,7 +67,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Organizers, Pages, SeasonalIssues, Stages],
+  collections: [Users, Media, Organizers, Pages, SeasonalIssues, Stages, Members, Memberships],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   sharp,

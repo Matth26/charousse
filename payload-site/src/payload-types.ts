@@ -73,6 +73,8 @@ export interface Config {
     pages: Page;
     'seasonal-issues': SeasonalIssue;
     stages: Stage;
+    members: Member;
+    memberships: Membership;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +88,8 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     'seasonal-issues': SeasonalIssuesSelect<false> | SeasonalIssuesSelect<true>;
     stages: StagesSelect<false> | StagesSelect<true>;
+    members: MembersSelect<false> | MembersSelect<true>;
+    memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -142,6 +146,7 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -339,8 +344,8 @@ export interface Page {
                   id?: string | null;
                 }[]
               | null;
-            warningTitle: string;
-            warningBody: string;
+            warningTitle?: string | null;
+            warningBody?: string | null;
             notes?:
               | {
                   title: string;
@@ -504,6 +509,48 @@ export interface Stage {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "members".
+ */
+export interface Member {
+  id: number;
+  displayName?: string | null;
+  firstName: string;
+  lastName: string;
+  birthDate?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  privacyNoticeDeliveredAt?: string | null;
+  newsletterConsent?: boolean | null;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships".
+ */
+export interface Membership {
+  id: number;
+  displayName?: string | null;
+  member: number | Member;
+  season: string;
+  joinedAt: string;
+  status: 'active' | 'expired' | 'cancelled';
+  amount: number;
+  paymentStatus: 'pending' | 'paid' | 'exempt' | 'refunded';
+  paymentMethod?: ('cash' | 'cheque' | 'transfer' | 'card' | 'other') | null;
+  paidAt?: string | null;
+  paymentReference?: string | null;
+  source?: ('admin' | 'website') | null;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -549,6 +596,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'stages';
         value: number | Stage;
+      } | null)
+    | ({
+        relationTo: 'members';
+        value: number | Member;
+      } | null)
+    | ({
+        relationTo: 'memberships';
+        value: number | Membership;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -604,6 +659,7 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -911,6 +967,46 @@ export interface StagesSelect<T extends boolean = true> {
         title?: T;
         description?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "members_select".
+ */
+export interface MembersSelect<T extends boolean = true> {
+  displayName?: T;
+  firstName?: T;
+  lastName?: T;
+  birthDate?: T;
+  address?: T;
+  postalCode?: T;
+  city?: T;
+  phone?: T;
+  email?: T;
+  privacyNoticeDeliveredAt?: T;
+  newsletterConsent?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships_select".
+ */
+export interface MembershipsSelect<T extends boolean = true> {
+  displayName?: T;
+  member?: T;
+  season?: T;
+  joinedAt?: T;
+  status?: T;
+  amount?: T;
+  paymentStatus?: T;
+  paymentMethod?: T;
+  paidAt?: T;
+  paymentReference?: T;
+  source?: T;
+  notes?: T;
   updatedAt?: T;
   createdAt?: T;
 }

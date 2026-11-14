@@ -6,6 +6,9 @@ import * as migration_20260711_130637_seasonal_issues from './20260711_130637_se
 import * as migration_20260711_140127_tarifs_page_blocks from './20260711_140127_tarifs_page_blocks'
 import * as migration_20260711_140825_seasonal_brevo_lock from './20260711_140825_seasonal_brevo_lock'
 import * as migration_20260711_141710_access_guide from './20260711_141710_access_guide'
+import * as migration_20260712_000000_remove_access_guide_google_maps_warning from './20260712_000000_remove_access_guide_google_maps_warning'
+import * as migration_20261114_095114_payload_3_93_upgrade from './20261114_095114_payload_3_93_upgrade'
+import * as migration_20261114_103350_members from './20261114_103350_members'
 
 export const migrations = [
   {
@@ -47,5 +50,20 @@ export const migrations = [
     up: migration_20260711_141710_access_guide.up,
     down: migration_20260711_141710_access_guide.down,
     name: '20260711_141710_access_guide',
+  },
+  {
+    up: migration_20260712_000000_remove_access_guide_google_maps_warning.up,
+    down: migration_20260712_000000_remove_access_guide_google_maps_warning.down,
+    name: '20260712_000000_remove_access_guide_google_maps_warning',
+  },
+  {
+    up: migration_20261114_095114_payload_3_93_upgrade.up,
+    down: migration_20261114_095114_payload_3_93_upgrade.down,
+    name: '20261114_095114_payload_3_93_upgrade',
+  },
+  {
+    up: migration_20261114_103350_members.up,
+    down: migration_20261114_103350_members.down,
+    name: '20261114_103350_members',
   },
 ]

@@ -1,17 +1,19 @@
 import React from 'react'
 
-import { PAYASSO_URL } from '@/lib/site'
+import { AdhesionForm } from '@/components/AdhesionForm'
+import { getSiteSettings } from '@/lib/settings'
 
 export const metadata = {
   description: "Soutenez l'association Charousse Terre d'Avenir et la vie du lieu.",
   title: 'Adhésion | Charousse',
 }
 
-export default function AdhesionPage() {
+export default async function AdhesionPage() {
+  const { email } = await getSiteSettings()
+
   return (
     <>
       <header className="wrap entete-page">
-        <span className="label entete-page__label">Association Charousse Terre d’Avenir</span>
         <h1 className="entete-page__titre">Adhérer à Charousse</h1>
       </header>
 
@@ -21,67 +23,77 @@ export default function AdhesionPage() {
             Depuis 2025, l’association Charousse Terre d’Avenir veille à la continuité de ce lieu
             d’accueil, de pratique et de partage au cœur de la vallée de la Sye.
           </p>
-          <p>
-            En adhérant, vous contribuez à faire vivre la maison, les activités qui s’y déroulent et
-            les liens qui s’y tissent. Charousse devient aussi, un peu, votre maison.
-          </p>
         </section>
 
         <section className="adhesion__missions rv">
-          <h2>Ce que votre adhésion rend possible</h2>
+          <p>
+            En adhérant, vous soutenez les missions que nous nous sommes fixées (extrait des
+            statuts) :
+          </p>
           <ul>
-            <li>Accueillir des séjours, des stages, des événements et des séminaires ;</li>
-            <li>Entretenir les chambres, la table d’hôtes et les espaces partagés ;</li>
             <li>
-              Soutenir les activités agricoles, artisanales et culturelles dans le respect du vivant
-              ;
+              <em>
+                Mettre à disposition des chambres d’hôtes et table d’hôtes au sein du parc naturel
+                régional du Vercors ;
+              </em>
             </li>
-            <li>Créer du lien avec la nature à travers des actions éducatives et naturalistes ;</li>
             <li>
-              Encourager les transmissions, les initiatives solidaires et les collaborations
-              locales.
+              <em>Accueillir des stages, événements et séminaires ;</em>
+            </li>
+            <li>
+              <em>
+                Créer, développer et soutenir les activités agricoles, artisanales, commerciales et
+                non commerciales, en valorisant les ressources locales dans le respect du vivant et
+                de son équilibre ;
+              </em>
+            </li>
+            <li>
+              <em>
+                Créer du lien avec la nature à travers des actions éducatives et naturalistes ;
+              </em>
+            </li>
+            <li>
+              <em>
+                Renforcer le dynamisme local en favorisant les transmissions du savoir, les
+                initiatives solidaires et les collaborations.
+              </em>
             </li>
           </ul>
         </section>
 
         <section className="adhesion__formules rv">
           <div className="adhesion__section-head">
-            <h2>Choisir votre formule</h2>
-            <p>Chaque adhésion est valable un an.</p>
+            <h2>Une adhésion à prix libre</h2>
+            <p>Valable pour l’année civile, du 1er janvier au 31 décembre.</p>
           </div>
 
           <div className="adhesion__cards">
-            <section className="adhesion__card" aria-labelledby="adhesion-simple">
+            <section
+              className="adhesion__card adhesion__card--soutien"
+              aria-labelledby="adhesion-libre"
+            >
               <p className="label">Le geste de soutien</p>
-              <h3 id="adhesion-simple">Adhésion simple</h3>
+              <h3 id="adhesion-libre">Vous choisissez le montant</h3>
               <p className="adhesion__prix">
-                10&nbsp;€ <span>/ an</span>
+                10&nbsp;€ <span>conseillés, par an</span>
               </p>
               <p>
                 Un geste de soutien pour celles et ceux qui aiment le projet et souhaitent
-                simplement accompagner Charousse dans la durée.
+                accompagner Charousse dans la durée. Donner davantage, c’est contribuer plus
+                largement à l’entretien du lieu et à la vie de l’association.
               </p>
             </section>
 
-            <section
-              className="adhesion__card adhesion__card--soutien"
-              aria-labelledby="adhesion-soutien"
-            >
-              <p className="label">Pour faire vivre le lieu</p>
-              <h3 id="adhesion-soutien">Adhésion de soutien</h3>
-              <p className="adhesion__prix">
-                60&nbsp;€ <span>/ an</span>
-              </p>
-              <p>
-                Une manière de contribuer plus largement à l’entretien du lieu et à la vie de
-                l’association.
-              </p>
-              <p className="adhesion__avantage">
-                En remerciement, l’association vous offre chaque année une journée et une nuitée en
-                formule Yogi, à réserver hors week-ends et périodes d’activité, selon les
-                disponibilités de la maison.
-              </p>
-            </section>
+            <figure className="adhesion__carte">
+              <img
+                alt="Carte d’adhérent de Charousse Terre d’Avenir : aquarelle de la maison sous la falaise"
+                height={776}
+                loading="lazy"
+                src="/dessins/carte-adhesion.webp"
+                width={1200}
+              />
+              <figcaption>La carte d’adhérent, dessinée par Céline Molina.</figcaption>
+            </figure>
           </div>
 
           <p className="adhesion__note">
@@ -89,17 +101,19 @@ export default function AdhesionPage() {
           </p>
         </section>
 
-        <section className="adhesion__paiement rv">
-          <div>
-            <h2>Régler votre adhésion</h2>
-            <p>
-              Choisissez votre formule et réglez votre adhésion en ligne, par carte bancaire, via
-              Payasso.
-            </p>
+        <section className="adhesion__demande rv">
+          <div className="adhesion__section-head">
+            <h2>Adhérer en ligne</h2>
+            <p>Ce formulaire remplace la fiche papier.</p>
           </div>
-          <a className="bouton" href={PAYASSO_URL} rel="noopener noreferrer" target="_blank">
-            Adhérer via Payasso
-          </a>
+          <AdhesionForm email={email} />
+          <p className="adhesion__note">
+            Vous préférez le papier ?{' '}
+            <a download href="/documents/fiche-adhesion.pdf">
+              Téléchargez la fiche d’adhésion
+            </a>{' '}
+            et remettez-la à l’association avec votre règlement.
+          </p>
         </section>
       </article>
     </>
