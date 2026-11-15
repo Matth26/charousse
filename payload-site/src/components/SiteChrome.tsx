@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useRef, useState } from 'react'
 
-import { EMAIL, FOOTER_NAV, INSTAGRAM_URL, NAV } from '@/lib/site'
+import { NewsletterForm } from '@/components/NewsletterForm'
+import { SocialLabel } from '@/components/SocialLabel'
+import { FOOTER_NAV, INSTAGRAM_URL, NAV } from '@/lib/site'
 
 export type SiteChromeFooter = {
   copyright?: string | null
-  email?: string
   social?: { label: string; url: string }[]
 }
 
@@ -25,7 +26,6 @@ export function SiteChrome({
   children: React.ReactNode
   footer?: SiteChromeFooter
 }) {
-  const email = footer?.email || EMAIL
   const social = footer?.social?.length
     ? footer.social
     : [{ label: 'Instagram', url: INSTAGRAM_URL }]
@@ -38,6 +38,7 @@ export function SiteChrome({
   const navRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
   const footerRef = useRef<HTMLElement>(null)
+  const wasOpen = useRef(false)
 
   useEffect(() => {
     const background = [navRef.current, mainRef.current, footerRef.current]
@@ -51,7 +52,11 @@ export function SiteChrome({
     }
 
     document.addEventListener('keydown', onKey)
+    // Le focus est rendu au bouton ici, une fois la barre sortie de `inert`,
+    // quelle que soit la facon de fermer (Echap, ×, voile, lien).
     if (open) closeRef.current?.focus()
+    else if (wasOpen.current) toggleRef.current?.focus()
+    wasOpen.current = open
 
     return () => {
       document.removeEventListener('keydown', onKey)
@@ -88,7 +93,7 @@ export function SiteChrome({
     return () => observer.disconnect()
   }, [pathname])
 
-  // Bascule la barre du mode transparent (accueil : posee sur la frise) au mode
+  // Bascule la barre du mode transparent (posee sur la frise) au mode
   // papier, des les premiers pixels de defilement.
   const isHome = pathname === '/'
   useEffect(() => {
@@ -98,10 +103,7 @@ export function SiteChrome({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const close = () => {
-    setOpen(false)
-    toggleRef.current?.focus()
-  }
+  const close = () => setOpen(false)
 
   const trapFocus = (event: React.KeyboardEvent) => {
     if (event.key !== 'Tab' || !drawerRef.current) return
@@ -205,8 +207,26 @@ export function SiteChrome({
               {item.label}
             </Link>
           ))}
+          {social.map((item) => (
+            <a href={item.url} key={item.url} rel="noopener noreferrer" target="_blank">
+              <SocialLabel {...item} />
+            </a>
+          ))}
         </nav>
       </aside>
+
+      {/* La frise de Celine Molina, identique sur toutes les pages : rendue ici, elle ne se
+          recharge pas d une page a l autre. La barre est posee dans son ciel. */}
+      <div className="frise">
+        <img
+          alt="La falaise au-dessus de Charousse, aquarelle de Céline Molina"
+          className="frise__dessin"
+          fetchPriority="high"
+          height={1101}
+          src="/dessins/frise-couleur.jpg"
+          width={2400}
+        />
+      </div>
 
       <main id="contenu" ref={mainRef} tabIndex={-1}>
         {children}
@@ -215,49 +235,44 @@ export function SiteChrome({
       <footer className="pied" ref={footerRef}>
         <div className="wrap">
           <div className="pied__principal">
-            <div className="pied__lieu">
-              <Link className="pied__nom" href="/">
-                Charousse
+            <div className="pied__ecrire">
+              <h2 className="label">Contact</h2>
+              <p>Une question, un séjour, un stage : écrivez-nous.</p>
+              <Link className="pied__contact" href="/contact">
+                <svg
+                  aria-hidden="true"
+                  fill="none"
+                  height="20"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.6"
+                  viewBox="0 0 24 24"
+                  width="20"
+                >
+                  <rect height="14" rx="2" width="18" x="3" y="5" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg>
+                Nous écrire
               </Link>
-              <p className="pied__adresse">
-                Un lieu d’accueil et de partage
-                <br />
-                Vallée de la Sye · Vercors · Drôme
-              </p>
-              <a className="pied__mail" href={`mailto:${email}`}>
-                {email}
-              </a>
+              {social.map((item) => (
+                <a className="pied__contact" href={item.url} key={item.url} rel="noopener noreferrer" target="_blank">
+                  <SocialLabel {...item} />
+                </a>
+              ))}
             </div>
 
-            <nav aria-label="Liens utiles" className="pied__navigation">
+            <div className="pied__infolettre" id="infolettre">
               <h2 className="label">Gardons le lien</h2>
-              <ul className="pied__liste">
-                {FOOTER_NAV.filter((item) => ['/plan', '/liens'].includes(item.href)).map(
-                  (item) => (
-                    <li key={item.href}>
-                      <Link href={item.href}>{item.label}</Link>
-                    </li>
-                  ),
-                )}
-                {social.map((item) => (
-                  <li key={item.url}>
-                    <a href={item.url} rel="noopener noreferrer" target="_blank">
-                      {item.label} <span aria-hidden="true">↗</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+              <p>Recevez à chaque saison les nouvelles de Charousse.</p>
+              <NewsletterForm />
+            </div>
 
             <div className="pied__adhesion">
               <h2 className="label">Faire vivre le lieu</h2>
-              <p>
-                Votre adhésion soutient Charousse
-                <br />
-                et la vie de l’association. À prix libre.
-              </p>
-              <Link className="bouton bouton--ligne" href="/adhesion">
-                Adhérer à l’association <span aria-hidden="true">→</span>
+              <p>Votre adhésion soutient Charousse et la vie de l’association.</p>
+              <Link className="lien" href="/adhesion">
+                Adhérer à l’association
               </Link>
             </div>
           </div>
@@ -266,17 +281,14 @@ export function SiteChrome({
             <div className="pied__credits">
               <span>
                 {footer?.copyright || `© ${new Date().getFullYear()} Charousse`} · Association
-                Charousse Terre d’Avenir
-              </span>
-              <span>
-                Dessins de{' '}
+                Charousse Terre d’Avenir · Dessins de{' '}
                 <a href="https://celinemolina.com/" rel="noopener noreferrer" target="_blank">
                   Céline Molina
                 </a>
               </span>
             </div>
             <nav aria-label="Informations légales" className="pied__liens">
-              {FOOTER_NAV.filter((item) => ['/mentions-legales', '/admin'].includes(item.href)).map(
+              {FOOTER_NAV.filter((item) => ['/plan', '/liens', '/mentions-legales'].includes(item.href)).map(
                 (item) => (
                   <Link href={item.href} key={item.href}>
                     {item.label}

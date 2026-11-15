@@ -43,7 +43,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <body>
         <RefreshPreviewOnSave />
         <SiteChrome
-          footer={{ copyright: settings.copyright, email: settings.email, social: settings.social }}
+          footer={{ copyright: settings.copyright, social: settings.social }}
         >
           {children}
         </SiteChrome>

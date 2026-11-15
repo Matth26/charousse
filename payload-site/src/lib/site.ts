@@ -38,19 +38,19 @@ export const PHOTOS = {
 export const NAV = [
   { href: '/presentation', label: 'Présentation' },
   { href: '/calendrier', label: 'Calendrier' },
-  { href: '/rubrique', label: 'Saisons' },
-  { href: '/tarifs-2', label: 'Tarifs' },
+  { href: '/tarifs', label: 'Tarifs' },
   { href: '/adhesion', label: 'Adhésion' },
-  { href: '/plan', label: 'Venir' },
+  { href: '/rubrique', label: 'Rubrique' },
+  { href: '/plan', label: 'Accès' },
+  { href: '/contact', label: 'Contact' },
 ]
 
 export const FOOTER_NAV = [
   { href: '/contact', label: 'Contact' },
   { href: '/presentation', label: 'Présentation' },
-  { href: '/tarifs-2', label: 'Tarifs' },
+  { href: '/tarifs', label: 'Tarifs' },
   { href: '/vallee', label: 'Vallée' },
   { href: '/plan', label: "Plan d'accès" },
   { href: '/liens', label: 'Liens' },
   { href: '/mentions-legales', label: 'Mentions légales' },
-  { href: '/admin', label: 'Admin' },
 ]

@@ -13,7 +13,7 @@ type FieldProps = React.InputHTMLAttributes<HTMLInputElement> & {
   name: string
 }
 
-function Field({ error, label, name, required, ...input }: FieldProps) {
+export function Field({ error, label, name, required, ...input }: FieldProps) {
   return (
     <label className="champ">
       <span>{label}</span>

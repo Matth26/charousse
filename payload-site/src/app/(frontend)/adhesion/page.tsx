@@ -16,18 +16,26 @@ export default async function AdhesionPage() {
 
   return (
     <>
-      <header className="wrap entete-page">
-        <h1 className="entete-page__titre">Adhérer à Charousse</h1>
-      </header>
-
-      <article className="wrap adhesion">
-        <section className="adhesion__intro rv">
+      <header className="wrap entete-page adhesion__entete">
+        <div>
+          <h1 className="entete-page__titre">Adhésion</h1>
           <p className="article__lead">
             Depuis 2025, l’association Charousse Terre d’Avenir veille à la continuité de ce lieu
             d’accueil, de pratique et de partage au cœur de la vallée de la Sye.
           </p>
-        </section>
+        </div>
+        <figure className="adhesion__carte">
+          <img
+            alt="Carte d’adhérent de Charousse Terre d’Avenir : aquarelle de la maison sous la falaise"
+            height={776}
+            src="/dessins/carte-adhesion.webp"
+            width={1200}
+          />
+          <figcaption>La carte d’adhérent, dessinée par Céline Molina.</figcaption>
+        </figure>
+      </header>
 
+      <article className="wrap adhesion">
         <section className="adhesion__missions rv">
           <p>
             En adhérant, vous soutenez les missions que nous nous sommes fixées (extrait des
@@ -65,42 +73,17 @@ export default async function AdhesionPage() {
         </section>
 
         <section className="adhesion__formules rv">
-          <div className="adhesion__section-head">
-            <h2>Une adhésion à prix libre</h2>
-            <p>Valable pour l’année civile, du 1er janvier au 31 décembre.</p>
-          </div>
-
-          <div className="adhesion__cards">
-            <section
-              className="adhesion__card adhesion__card--soutien"
-              aria-labelledby="adhesion-libre"
-            >
-              <p className="label">Le geste de soutien</p>
-              <h3 id="adhesion-libre">Vous choisissez le montant</h3>
-              <p className="adhesion__prix">
-                10&nbsp;€ <span>conseillés, par an</span>
-              </p>
-              <p>
-                Un geste de soutien pour celles et ceux qui aiment le projet et souhaitent
-                accompagner Charousse dans la durée. Donner davantage, c’est contribuer plus
-                largement à l’entretien du lieu et à la vie de l’association.
-              </p>
-            </section>
-
-            <figure className="adhesion__carte">
-              <img
-                alt="Carte d’adhérent de Charousse Terre d’Avenir : aquarelle de la maison sous la falaise"
-                height={776}
-                loading="lazy"
-                src="/dessins/carte-adhesion.webp"
-                width={1200}
-              />
-              <figcaption>La carte d’adhérent, dessinée par Céline Molina.</figcaption>
-            </figure>
-          </div>
-
-          <p className="adhesion__note">
-            L’adhésion n’est pas nécessaire pour séjourner à Charousse.
+          <h2>Une adhésion à prix libre</h2>
+          <p className="adhesion__prix">
+            10&nbsp;€ <span>conseillés, par an</span>
+          </p>
+          <p>
+            Un geste de soutien pour celles et ceux qui aiment le projet et souhaitent accompagner
+            Charousse dans la durée. Donner davantage, c’est contribuer plus largement à
+            l’entretien du lieu et à la vie de l’association.
+          </p>
+          <p className="adhesion__validite">
+            Valable pour l’année civile, du 1er janvier au 31 décembre.
           </p>
         </section>
 

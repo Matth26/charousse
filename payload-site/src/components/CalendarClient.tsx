@@ -60,12 +60,12 @@ function groupByMonth(stages: PreparedStage[]): MonthGroup[] {
 
 function StageRow({ stage }: { stage: PreparedStage }) {
   const isRange = stage.start.getTime() !== stage.end.getTime()
-  const meta = stage.organizer?.name || ''
+  const meta = stage.organizer ? stage.organizer.name : 'Libre pour un stage'
   const showSummary =
     Boolean(stage.summary) && normalize(stage.summary || '') !== normalize(stage.title)
 
   return (
-    <Link className="stage" href={`/stages/${stage.slug}`}>
+    <Link className={stage.organizer ? 'stage' : 'stage stage--libre'} href={`/stages/${stage.slug}`}>
       <span className="stage__dates">
         {compactRangeTokens(stage.start, isRange ? stage.end : null).map((token, index) =>
           token.weekday ? (
@@ -234,13 +234,14 @@ function MonthView({ stages }: { stages: PreparedStage[] }) {
             {week.segments.map((segment) => {
               const isRange = segment.stage.start.getTime() !== segment.stage.end.getTime()
               const isPast = segment.stage.end.getTime() < todayUTC
+              const isAvailable = !segment.stage.organizer
               const padLeft = segment.continuesLeft ? 0 : 5
               const padRight = segment.continuesRight ? 0 : 5
               const radius = `${segment.continuesLeft ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesLeft ? 0 : 3}px`
               return (
                 <Link
-                  aria-label={`${segment.stage.title}, ${compactRange(segment.stage.start, isRange ? segment.stage.end : null)}`}
-                  className={isPast ? 'cal-barre est-passe' : 'cal-barre'}
+                  aria-label={`${segment.stage.title}${isAvailable ? ', Libre pour un stage' : ''}, ${compactRange(segment.stage.start, isRange ? segment.stage.end : null)}`}
+                  className={`cal-barre${isPast ? ' est-passe' : ''}${isAvailable ? ' cal-barre--libre' : ''}`}
                   href={`/stages/${segment.stage.slug}`}
                   key={`${segment.stage.id}-${segment.lane}`}
                   style={{

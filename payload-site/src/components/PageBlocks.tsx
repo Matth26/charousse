@@ -2,6 +2,7 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 import React from 'react'
 
 import { AccessMap } from '@/components/AccessMap'
+import { type Annuaire, parseAnnuaire } from '@/lib/annuaire'
 import { responsiveImage } from '@/lib/image'
 import type { Media, Page } from '@/payload-types'
 
@@ -40,7 +41,44 @@ function PlainText({ text }: { text?: null | string }) {
     .map((paragraph) => <p key={paragraph}>{paragraph}</p>)
 }
 
-export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
+/** Une section de la page « Liens » : titre, puis une entree par ligne. */
+function AnnuaireSection({ entries, title }: Annuaire) {
+  // Une section sans entree n affiche pas son titre seul.
+  if (entries.length === 0) return null
+
+  return (
+    <section className="annuaire rv">
+      <h2 className="annuaire__titre">{title}</h2>
+      <ul className="annuaire__liste">
+        {entries.map((entry) => (
+          <li className="annuaire__entree" key={`${entry.name}-${entry.href}`}>
+            <span className="annuaire__nom">{entry.name}</span>
+            {entry.detail ? <span className="annuaire__detail">{entry.detail}</span> : null}
+            {entry.href ? (
+              <a
+                className="annuaire__lien"
+                href={entry.href}
+                {...(entry.href.startsWith('http')
+                  ? { rel: 'noopener noreferrer', target: '_blank' }
+                  : {})}
+              >
+                {entry.label}
+              </a>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export function PageBlocks({
+  annuaire = false,
+  blocks,
+}: {
+  annuaire?: boolean
+  blocks: Page['blocks']
+}) {
   if (!blocks?.length) return null
 
   return (
@@ -48,10 +86,62 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
       {blocks.map((block: Block, index) => {
         if (block.blockType === 'textSection') {
           if (!block.content) return null
+          const section = annuaire ? parseAnnuaire(block.content) : null
+          if (section) return <AnnuaireSection {...section} key={block.id || index} />
           return (
             <div className="prose rv" key={block.id || index}>
               <RichText data={block.content} />
             </div>
+          )
+        }
+
+        if (block.blockType === 'intro') {
+          return (
+            <p className="page-intro rv" key={block.id || index}>
+              {block.text}
+            </p>
+          )
+        }
+
+        if (block.blockType === 'textImage') {
+          const media = typeof block.image === 'object' ? block.image : null
+          const img = displayable(media) ? responsiveImage(media) : null
+          const portrait = Boolean(media?.width && media?.height && media.height > media.width)
+          const classes = [
+            'texte-photo',
+            block.imageSide === 'left' ? 'texte-photo--gauche' : '',
+            portrait ? 'texte-photo--portrait' : '',
+            'rv',
+          ]
+          return (
+            <section className={classes.filter(Boolean).join(' ')} key={block.id || index}>
+              <div className="texte-photo__texte prose">
+                {block.heading ? <h2>{block.heading}</h2> : null}
+                {block.content ? <RichText data={block.content} /> : null}
+                {block.links?.length ? (
+                  <p className="texte-photo__liens">
+                    {block.links.map((link, linkIndex) => (
+                      <a className="lien" href={link.url} key={link.id || linkIndex}>
+                        {link.label}
+                      </a>
+                    ))}
+                  </p>
+                ) : null}
+              </div>
+              {img ? (
+                <figure className="texte-photo__photo">
+                  <img
+                    alt={media?.alt || ''}
+                    height={img.height}
+                    loading="lazy"
+                    sizes="(max-width: 800px) 100vw, 640px"
+                    src={img.src}
+                    srcSet={img.srcSet}
+                    width={img.width}
+                  />
+                </figure>
+              ) : null}
+            </section>
           )
         }
 
@@ -152,7 +242,9 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
                     <div className="page-accordion__body">
                       <PlainText text={item.body} />
                       {item.linkLabel && item.linkUrl ? (
-                        <a href={item.linkUrl}>{item.linkLabel} →</a>
+                        <a className="lien" href={item.linkUrl}>
+                          {item.linkLabel}
+                        </a>
                       ) : null}
                     </div>
                   </details>
@@ -174,8 +266,8 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
                   {block.primaryLabel}
                 </a>
                 {block.secondaryLabel && block.secondaryUrl ? (
-                  <a className="page-cta__secondary" href={block.secondaryUrl}>
-                    {block.secondaryLabel} →
+                  <a className="lien" href={block.secondaryUrl}>
+                    {block.secondaryLabel}
                   </a>
                 ) : null}
               </div>
@@ -196,19 +288,16 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
                 <div className="access-guide__destination">
                   <span className="label">Destination</span>
                   <p>{block.destination}</p>
-                  <div className="access-guide__actions">
-                    <a className="bouton" href={block.wazeUrl} rel="noreferrer" target="_blank">
-                      Ouvrir dans Waze
+                  <p className="access-guide__actions">
+                    Ouvrir dans{' '}
+                    <a href={block.wazeUrl} rel="noreferrer" target="_blank">
+                      Waze
+                    </a>{' '}
+                    ou{' '}
+                    <a href={block.googleMapsUrl} rel="noreferrer" target="_blank">
+                      Google Maps
                     </a>
-                    <a
-                      className="access-guide__maps-link"
-                      href={block.googleMapsUrl}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      Ouvrir dans Google Maps →
-                    </a>
-                  </div>
+                  </p>
                 </div>
               </div>
 
@@ -240,8 +329,8 @@ export function PageBlocks({ blocks }: { blocks: Page['blocks'] }) {
                         <h3>{note.title}</h3>
                         <PlainText text={note.body} />
                         {note.linkLabel && note.linkUrl ? (
-                          <a href={note.linkUrl} rel="noreferrer" target="_blank">
-                            {note.linkLabel} →
+                          <a className="lien" href={note.linkUrl} rel="noreferrer" target="_blank">
+                            {note.linkLabel}
                           </a>
                         ) : null}
                       </article>

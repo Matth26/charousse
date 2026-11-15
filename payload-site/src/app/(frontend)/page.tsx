@@ -6,7 +6,6 @@ import { responsiveImage } from '@/lib/image'
 import { getMediaByFilename } from '@/lib/media'
 import { pageMeta } from '@/lib/seo'
 import { PHOTOS, PHOTO_FILES } from '@/lib/site'
-import { getSiteSettings } from '@/lib/settings'
 import { getPublicStages } from '@/lib/stages'
 
 export const dynamic = 'force-dynamic'
@@ -14,9 +13,8 @@ export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({ path: '/' })
 
 export default async function HomePage() {
-  const [stages, settings, maison, jardin, vallee] = await Promise.all([
+  const [stages, maison, jardin, vallee] = await Promise.all([
     getPublicStages(4),
-    getSiteSettings(),
     getMediaByFilename(PHOTO_FILES.maison),
     getMediaByFilename(PHOTO_FILES.jardin),
     getMediaByFilename(PHOTO_FILES.vallee),
@@ -28,19 +26,9 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* La couverture est la frise de la falaise (aquarelle de Céline Molina). Le nom du lieu
-          est porté par la barre de navigation, posée dans le ciel du dessin. */}
-      <section className="couverture">
-        <h1 className="sr-only">
-          Charousse, maison d’accueil pour stages et séjours dans le Vercors
-        </h1>
-        <img
-          alt="La falaise au-dessus de Charousse, aquarelle de Céline Molina"
-          className="couverture__frise"
-          fetchPriority="high"
-          src="/dessins/frise-couleur.jpg"
-        />
-      </section>
+      {/* La frise (SiteChrome) sert de couverture. Le nom du lieu est porté par la barre de
+          navigation, posée dans le ciel du dessin. */}
+      <h1 className="sr-only">Charousse, maison d’accueil pour stages et séjours dans le Vercors</h1>
 
       <section className="wrap phrase rv">
         <p>
@@ -48,7 +36,7 @@ export default async function HomePage() {
           la Sye, aux portes du Vercors.
         </p>
         <div className="label phrase__pratiques">
-          Yoga · Qi gong · chant · danse · théâtre · méditation · jeûne · randonnées
+          Yoga · Qi gong · chant · danse · théâtre · méditation · randonnées
         </div>
       </section>
 
@@ -169,32 +157,37 @@ export default async function HomePage() {
       </section>
 
       <section className="wrap adherer rv">
-        <img
-          alt="La maison de Charousse sous sa falaise, aquarelle de Céline Molina"
+        <Link
+          aria-hidden="true"
           className="adherer__medaillon"
-          loading="lazy"
-          src="/dessins/medaillon.webp"
-        />
+          href="/adhesion"
+          tabIndex={-1}
+        >
+          <img
+            alt="La maison de Charousse sous sa falaise, aquarelle de Céline Molina"
+            loading="lazy"
+            src="/dessins/medaillon.webp"
+          />
+        </Link>
         <div>
-          <p className="label">Association Charousse Terre d’Avenir</p>
           <h2>Adhérer à l’association</h2>
           <p className="adherer__texte">
-            L’adhésion à l’association soutient le lieu. Elle est à prix libre.
+            Depuis 2025, l’association Charousse Terre d’Avenir veille à la continuité du lieu.
+            En adhérant, vous aidez à faire vivre cet espace d’accueil et de transmission pour les
+            saisons à venir.
           </p>
           <Link className="lien" href="/adhesion">
-            Adhérer
+            Adhérer en ligne
           </Link>
         </div>
       </section>
 
       <section className="wrap ecrire rv">
         <p className="ecrire__phrase">Pour venir, séjourner ou proposer un stage, écrivez-nous.</p>
-        <p>
-          <a className="ecrire__mail" href={`mailto:${settings.email}`}>
-            {settings.email}
-          </a>
-        </p>
-        <p className="ecrire__plan">
+        <p className="ecrire__liens">
+          <Link className="lien" href="/contact">
+            Nous écrire
+          </Link>
           <Link className="lien" href="/plan">
             Voir le plan d’accès
           </Link>

@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { NewsletterForm } from '@/components/NewsletterForm'
 import { responsiveImage } from '@/lib/image'
 import type { Media, SeasonalIssue } from '@/payload-types'
 
@@ -48,6 +49,11 @@ export function SeasonalIssuePage({ issue }: { issue: SeasonalIssue }) {
           <span>À bientôt,</span>
           <strong>L’équipe de Charousse</strong>
         </footer>
+        <section className="seasonal-issue__infolettre">
+          <h2>Recevoir la rubrique</h2>
+          <p>Recevez à chaque saison les nouvelles de Charousse.</p>
+          <NewsletterForm />
+        </section>
       </div>
     </article>
   )
