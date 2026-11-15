@@ -4,11 +4,14 @@ import React from 'react'
 import { compactRangeTokens, parseStageDate } from '@/lib/dates'
 import { responsiveImage } from '@/lib/image'
 import { getMediaByFilename } from '@/lib/media'
+import { pageMeta } from '@/lib/seo'
 import { PHOTOS, PHOTO_FILES } from '@/lib/site'
 import { getSiteSettings } from '@/lib/settings'
 import { getPublicStages } from '@/lib/stages'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata = pageMeta({ path: '/' })
 
 export default async function HomePage() {
   const [stages, settings, maison, jardin, vallee] = await Promise.all([
@@ -28,7 +31,9 @@ export default async function HomePage() {
       {/* La couverture est la frise de la falaise (aquarelle de Céline Molina). Le nom du lieu
           est porté par la barre de navigation, posée dans le ciel du dessin. */}
       <section className="couverture">
-        <h1 className="sr-only">Charousse</h1>
+        <h1 className="sr-only">
+          Charousse, maison d’accueil pour stages et séjours dans le Vercors
+        </h1>
         <img
           alt="La falaise au-dessus de Charousse, aquarelle de Céline Molina"
           className="couverture__frise"

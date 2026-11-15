@@ -1,5 +1,6 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
+import { cache } from 'react'
 
 import type { Organizer, Stage } from '@/payload-types'
 
@@ -11,10 +12,12 @@ export type StageSummary = {
   id: number | string
   organizer?: Organizer | null
   price?: number | null
+  seo?: Stage['seo']
   slug: string
   startDate?: string | null
   status?: Stage['status']
   title: string
+  updatedAt?: string
 }
 
 function toStageSummary(stage: Stage): StageSummary {
@@ -25,11 +28,13 @@ function toStageSummary(stage: Stage): StageSummary {
     id: stage.id,
     organizer: typeof stage.organizer === 'object' ? stage.organizer : null,
     price: stage.price,
+    seo: stage.seo,
     slug: stage.slug,
     startDate: stage.startDate,
     status: stage.status,
     summary: stage.summary,
     title: stage.title,
+    updatedAt: stage.updatedAt,
   }
 }
 
@@ -78,7 +83,7 @@ export function getCalendarStages(limit = 200): Promise<StageSummary[]> {
   return findStagesSince(limit, monthStart)
 }
 
-export async function getStageBySlug(slug: string): Promise<StageSummary | null> {
+export const getStageBySlug = cache(async (slug: string): Promise<StageSummary | null> => {
   const payload = await getPayload({ config: configPromise })
   const result = await payload.find({
     collection: 'stages' as never,
@@ -102,4 +107,4 @@ export async function getStageBySlug(slug: string): Promise<StageSummary | null>
 
   const stage = result.docs[0] as Stage | undefined
   return stage ? toStageSummary(stage) : null
-}
+})

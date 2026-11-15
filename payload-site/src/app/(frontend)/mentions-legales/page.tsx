@@ -1,11 +1,13 @@
 import React from 'react'
 
+import { pageMeta } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
-export const metadata = {
-  description: "Mentions légales du site de l'association Charousse Terre d'Avenir.",
-  title: 'Mentions légales | Charousse',
-}
+export const metadata = pageMeta({
+  description: 'Mentions légales du site de l’association Charousse Terre d’Avenir.',
+  path: '/mentions-legales',
+  title: 'Mentions légales',
+})
 
 export default async function MentionsLegalesPage() {
   const { email } = await getSiteSettings()

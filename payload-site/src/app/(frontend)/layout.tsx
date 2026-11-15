@@ -1,14 +1,19 @@
+import type { Metadata } from 'next'
 import React from 'react'
 import './styles.css'
 
 import { SiteChrome } from '@/components/SiteChrome'
 import RefreshPreviewOnSave from '@/components/RefreshPreviewOnSave'
+import { jsonLd, pageMeta, SITE_URL, siteJsonLd } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
-export const metadata = {
-  description:
-    'Charousse, maison d’accueil sous la falaise dans la vallée de la Sye (Vercors, Drôme). Stages et séjours : yoga, Qi gong, chant, danse, théâtre, méditation, jeûne, randonnées.',
-  title: 'Charousse',
+export const metadata: Metadata = {
+  ...pageMeta({}),
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Charousse, maison d’accueil et stages dans le Vercors (Drôme)',
+    template: '%s | Charousse',
+  },
 }
 
 // Cloudflare Web Analytics : sans cookie, actif seulement si le jeton est defini au build.
@@ -25,6 +30,14 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           // Marque le document comme « JS actif » avant le premier rendu :
           // sans JS, les sections .rv restent visibles au lieu de disparaitre.
           dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: jsonLd(
+              siteJsonLd({ email: settings.email, sameAs: settings.social.map((item) => item.url) }),
+            ),
+          }}
+          type="application/ld+json"
         />
       </head>
       <body>

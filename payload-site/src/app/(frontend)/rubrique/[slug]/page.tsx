@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import React from 'react'
 
 import { SeasonalIssuePage } from '@/components/seasonal/SeasonalIssuePage'
-import { getPublicSiteURL, toAbsoluteEmailURL } from '@/lib/email-url'
+import { pageMeta } from '@/lib/seo'
 import { getPublishedSeasonalIssueBySlug } from '@/lib/seasonal-issues'
 import type { Media } from '@/payload-types'
 
@@ -22,43 +22,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const issue = await getPublishedSeasonalIssueBySlug(slug)
   if (!issue) return {}
 
-  try {
-    const siteURL = getPublicSiteURL()
-    const canonical = toAbsoluteEmailURL(`/rubrique/${issue.slug}`, siteURL)
-    const hero = isMedia(issue.heroImage)
-      ? issue.heroImage.sizes?.lg || issue.heroImage.sizes?.md || issue.heroImage
-      : null
-    const image = hero?.url
+  const hero = isMedia(issue.heroImage)
+    ? issue.heroImage.sizes?.lg || issue.heroImage.sizes?.md || issue.heroImage
+    : null
+
+  return pageMeta({
+    description: issue.excerpt,
+    image: hero?.url
       ? {
-          alt: isMedia(issue.heroImage) ? issue.heroImage.alt || issue.title : issue.title,
+          alt: (isMedia(issue.heroImage) && issue.heroImage.alt) || issue.title,
           height: hero.height || undefined,
-          url: toAbsoluteEmailURL(hero.url, siteURL),
+          url: hero.url,
           width: hero.width || undefined,
         }
-      : null
-
-    return {
-      alternates: { canonical },
-      description: issue.excerpt,
-      openGraph: {
-        description: issue.excerpt,
-        images: image ? [image] : undefined,
-        title: issue.title,
-        type: 'article',
-        url: canonical,
-      },
-      title: issue.title,
-      twitter: {
-        card: image ? 'summary_large_image' : 'summary',
-        description: issue.excerpt,
-        images: image ? [image.url] : undefined,
-        title: issue.title,
-      },
-    }
-  } catch {
-    // The page still renders in local development before PUBLIC_SITE_URL is set.
-    return { description: issue.excerpt, title: issue.title }
-  }
+      : undefined,
+    path: `/rubrique/${issue.slug}`,
+    title: issue.title,
+    type: 'article',
+  })
 }
 
 export default async function SeasonalIssueDetailPage({ params }: Props) {

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -6,6 +7,7 @@ import React from 'react'
 import { formatStageDateRange } from '@/lib/dates'
 import { responsiveImage } from '@/lib/image'
 import { getMediaByFilename } from '@/lib/media'
+import { jsonLd, lexicalToText, pageMeta, stageJsonLd, stageSeo } from '@/lib/seo'
 import { PHOTOS, PHOTO_FILES } from '@/lib/site'
 import { getStageBySlug } from '@/lib/stages'
 
@@ -17,13 +19,12 @@ type Props = {
   }>
 }
 
-/** Aplatit le richtext Lexical en texte brut pour reperer les doublons de resume. */
-function lexicalToText(node: unknown): string {
-  if (!node || typeof node !== 'object') return ''
-  const record = node as { text?: unknown; children?: unknown }
-  if (typeof record.text === 'string') return record.text
-  if (Array.isArray(record.children)) return record.children.map(lexicalToText).join(' ')
-  return ''
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+  const stage = await getStageBySlug(slug)
+  if (!stage) return {}
+
+  return pageMeta({ ...stageSeo(stage), path: `/stages/${stage.slug}`, type: 'article' })
 }
 
 function normalize(value: string): string {
@@ -60,6 +61,13 @@ export default async function StagePage({ params }: Props) {
 
   return (
     <>
+      {/* Les « semaines disponibles » n ont pas d organisateur : ce ne sont pas des evenements. */}
+      {organizer ? (
+        <script
+          dangerouslySetInnerHTML={{ __html: jsonLd(stageJsonLd(stage)) }}
+          type="application/ld+json"
+        />
+      ) : null}
       <header className="wrap entete-page">
         <h1 className="entete-page__titre">{stage.title}</h1>
       </header>

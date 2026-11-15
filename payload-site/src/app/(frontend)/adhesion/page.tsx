@@ -1,12 +1,15 @@
 import React from 'react'
 
 import { AdhesionForm } from '@/components/AdhesionForm'
+import { pageMeta } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
-export const metadata = {
-  description: "Soutenez l'association Charousse Terre d'Avenir et la vie du lieu.",
-  title: 'Adhésion | Charousse',
-}
+export const metadata = pageMeta({
+  description:
+    'Adhérer à l’association Charousse Terre d’Avenir : adhésion à prix libre (10 € conseillés par an), en ligne ou sur papier, pour soutenir la vie du lieu.',
+  path: '/adhesion',
+  title: 'Adhésion à l’association',
+})
 
 export default async function AdhesionPage() {
   const { email } = await getSiteSettings()

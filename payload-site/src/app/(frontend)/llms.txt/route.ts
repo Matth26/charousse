@@ -1,0 +1,90 @@
+import { getPageBySlug } from '@/lib/pages'
+import { absoluteURL, SITE_DESCRIPTION, stageDates } from '@/lib/seo'
+import { listPublishedSeasonalIssues } from '@/lib/seasonal-issues'
+import { getSiteSettings } from '@/lib/settings'
+import { getPublicStages } from '@/lib/stages'
+import type { Page } from '@/payload-types'
+
+export const dynamic = 'force-dynamic'
+
+const link = (label: string, path: string, note?: string) =>
+  `- [${label}](${absoluteURL(path)})${note ? ` : ${note}` : ''}`
+
+const oneLine = (value?: string | null) => (value || '').replace(/\s+/g, ' ').trim()
+
+// Les tarifs et infos pratiques viennent de la page Payload : ce fichier ne peut pas se perimer.
+function tariffs(blocks: Page['blocks']): string[] {
+  return (blocks || []).flatMap((block) => {
+    if (block.blockType === 'pricingGrid') {
+      return (block.cards || []).flatMap((card) => [
+        `### ${card.title}`,
+        ...(card.items || []).map((item) =>
+          `- ${[item.label, item.price].filter(Boolean).join(' : ')}${item.detail ? ` (${oneLine(item.detail)})` : ''}`,
+        ),
+        '',
+      ])
+    }
+    if (block.blockType === 'notice') {
+      return [`### ${block.title}`, [block.eyebrow, block.body].map(oneLine).filter(Boolean).join('. '), '']
+    }
+    if (block.blockType === 'accordion') {
+      return (block.items || []).flatMap((item) => [`### ${item.title}`, oneLine(item.body), ''])
+    }
+    return []
+  })
+}
+
+// Resume du site en Markdown pour les assistants IA (https://llmstxt.org).
+export async function GET() {
+  const [settings, stages, issues, tarifs] = await Promise.all([
+    getSiteSettings(),
+    getPublicStages(40),
+    listPublishedSeasonalIssues(12),
+    getPageBySlug('tarifs-2'),
+  ])
+
+  const lines = [
+    '# Charousse',
+    '',
+    `> ${SITE_DESCRIPTION}`,
+    '',
+    '- Adresse : Gîte Charousse, 106 chemin du Savelat, 26400 Gigors-et-Lozeron, France',
+    `- Contact : ${settings.email}`,
+    '- Le lieu est porté par l’association Charousse Terre d’Avenir.',
+    '- Les stages sont proposés par des organisateurs extérieurs. Leurs coordonnées figurent sur la page de chaque stage.',
+    '',
+    '## Pages',
+    '',
+    link('Présentation', '/presentation', 'le lieu et son esprit'),
+    link('Calendrier', '/calendrier', 'tous les stages et séjours à venir'),
+    link('Tarifs', '/tarifs-2', 'séjours de groupe, séjours individuels, retraites'),
+    link('Plan d’accès', '/plan', 'venir en voiture, en train, en bus ou en taxi'),
+    link('Vallée de Sye et Gervanne', '/vallee'),
+    link('Au fil des saisons', '/rubrique', 'les nouvelles de Charousse'),
+    link('Adhésion', '/adhesion', 'adhérer à l’association, à prix libre'),
+    link('Contact', '/contact'),
+    '',
+    ...(tarifs ? ['## Tarifs et informations pratiques', '', ...tariffs(tarifs.blocks)] : []),
+    '## Prochains stages',
+    '',
+    ...stages.map((stage) =>
+      link(
+        stage.title,
+        `/stages/${stage.slug}`,
+        [
+          stageDates(stage.startDate, stage.endDate),
+          stage.organizer?.name && `proposé par ${stage.organizer.name}`,
+          stage.status === 'full' && 'complet',
+        ]
+          .filter(Boolean)
+          .join(', '),
+      ),
+    ),
+    '',
+    ...(issues.length
+      ? ['## Au fil des saisons', '', ...issues.map((issue) => link(issue.title, `/rubrique/${issue.slug}`, oneLine(issue.excerpt))), '']
+      : []),
+  ]
+
+  return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+}

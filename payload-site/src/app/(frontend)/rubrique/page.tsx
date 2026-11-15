@@ -1,31 +1,18 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 import React from 'react'
 
 import { SeasonalArchive } from '@/components/seasonal/SeasonalArchive'
 import { SeasonalIssuePage } from '@/components/seasonal/SeasonalIssuePage'
-import { getPublicSiteURL, toAbsoluteEmailURL } from '@/lib/email-url'
+import { pageMeta } from '@/lib/seo'
 import { getLatestPublishedSeasonalIssue, listPublishedSeasonalIssues } from '@/lib/seasonal-issues'
 
 export const dynamic = 'force-dynamic'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const fallback: Metadata = {
-    description: 'Les nouvelles de Charousse au fil des saisons.',
-    title: 'Au fil des saisons',
-  }
-
-  try {
-    const canonical = toAbsoluteEmailURL('/rubrique', getPublicSiteURL())
-    return {
-      ...fallback,
-      alternates: { canonical },
-      openGraph: { description: fallback.description, title: fallback.title, type: 'website', url: canonical },
-    }
-  } catch {
-    return fallback
-  }
-}
+export const metadata = pageMeta({
+  description: 'Les nouvelles de Charousse au fil des saisons.',
+  path: '/rubrique',
+  title: 'Au fil des saisons',
+})
 
 export default async function SeasonalIssueIndexPage() {
   const [latest, issues] = await Promise.all([
