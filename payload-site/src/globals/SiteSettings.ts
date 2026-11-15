@@ -16,7 +16,7 @@ export const SiteSettings: GlobalConfig = {
   admin: {
     group: 'Contenu',
   },
-  label: 'Reglages du site',
+  label: 'Réglages du site',
   fields: [
     {
       name: 'siteName',
@@ -45,13 +45,13 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'socialProfiles',
       type: 'array',
-      label: 'Reseaux sociaux',
+      label: 'Réseaux sociaux',
       labels: { plural: 'Profils', singular: 'Profil' },
       fields: [
         {
           name: 'profileType',
           type: 'select',
-          label: 'Reseau',
+          label: 'Réseau',
           options: socialTypeOptions,
         },
         {

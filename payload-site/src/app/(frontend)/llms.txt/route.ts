@@ -40,7 +40,7 @@ export async function GET() {
     getSiteSettings(),
     getPublicStages(40),
     listPublishedSeasonalIssues(12),
-    getPageBySlug('tarifs-2'),
+    getPageBySlug('tarifs'),
   ])
 
   const lines = [
@@ -57,7 +57,7 @@ export async function GET() {
     '',
     link('Présentation', '/presentation', 'le lieu et son esprit'),
     link('Calendrier', '/calendrier', 'tous les stages et séjours à venir'),
-    link('Tarifs', '/tarifs-2', 'séjours de groupe, séjours individuels, retraites'),
+    link('Tarifs', '/tarifs', 'séjours de groupe, séjours individuels, retraites'),
     link('Plan d’accès', '/plan', 'venir en voiture, en train, en bus ou en taxi'),
     link('Vallée de Sye et Gervanne', '/vallee'),
     link('Au fil des saisons', '/rubrique', 'les nouvelles de Charousse'),

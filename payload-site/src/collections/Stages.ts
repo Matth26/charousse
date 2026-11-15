@@ -80,19 +80,6 @@ export const Stages: CollectionConfig = {
               label: 'Organisateur',
               relationTo: 'organizers',
             },
-            {
-              name: 'mainImage',
-              type: 'upload',
-              label: 'Image principale',
-              relationTo: 'media',
-            },
-            {
-              name: 'gallery',
-              type: 'upload',
-              hasMany: true,
-              label: 'Galerie',
-              relationTo: 'media',
-            },
           ],
         },
         {
@@ -129,33 +116,13 @@ export const Stages: CollectionConfig = {
               ],
             },
             {
-              type: 'row',
-              fields: [
-                {
-                  name: 'price',
-                  type: 'number',
-                  admin: {
-                    description: 'Montant en euros, si connu.',
-                    width: '50%',
-                  },
-                  label: 'Prix',
-                },
-                {
-                  name: 'capacity',
-                  type: 'number',
-                  admin: {
-                    description: 'Nombre de places disponibles.',
-                    width: '50%',
-                  },
-                  label: 'Capacité',
-                },
-              ],
-            },
-            {
-              name: 'enableOnlinePayment',
-              type: 'checkbox',
-              defaultValue: false,
-              label: 'Paiement en ligne',
+              name: 'price',
+              type: 'number',
+              admin: {
+                description: 'Montant en euros, si connu.',
+                width: '50%',
+              },
+              label: 'Prix',
             },
           ],
         },

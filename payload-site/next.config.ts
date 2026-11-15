@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  // Anciennes URL (site DatoCMS, puis /tarifs-2 du port Payload).
+  async redirects() {
+    return [
+      { destination: '/tarifs', permanent: true, source: '/tarifs-2' },
+      { destination: '/#infolettre', permanent: true, source: '/inscription-newsletters' },
+    ]
+  },
   outputFileTracingRoot: dirname,
   // Each build worker starts a local wrangler proxy (payload.config.ts); parallel
   // starts race on .wrangler state (cloudflare/workerd#8417). Drop once fixed.

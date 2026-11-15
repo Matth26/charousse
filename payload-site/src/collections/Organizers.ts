@@ -31,12 +31,19 @@ export const Organizers: CollectionConfig = {
     {
       name: 'website',
       type: 'text',
+      admin: { description: 'Une seule adresse, par exemple https://exemple.fr' },
+      // « www.exemple.fr » sans https:// deviendrait un lien relatif cassé.
+      hooks: {
+        beforeValidate: [
+          ({ value }) =>
+            typeof value === 'string' && value.trim() && !/^https?:\/\//i.test(value.trim())
+              ? `https://${value.trim()}`
+              : value,
+        ],
+      },
       label: 'Site web',
-    },
-    {
-      name: 'bio',
-      type: 'textarea',
-      label: 'Présentation',
+      validate: (value: string | null | undefined) =>
+        !value || URL.canParse(value) || 'Adresse invalide : une seule URL, par exemple https://exemple.fr',
     },
   ],
 }

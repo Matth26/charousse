@@ -94,7 +94,7 @@ const PAGE_SEO: Record<string, { description: string; title?: string }> = {
       'Charousse est une maison ouverte aux séjours individuels et aux stages tout au long de l’année, sous la falaise, dans la vallée de la Sye (Vercors, Drôme).',
     title: 'Présentation du lieu',
   },
-  'tarifs-2': {
+  'tarifs': {
     description:
       'Tarifs de Charousse : séjour de groupe, séjour individuel en chambre d’hôtes, retraite et repas. Conditions de réservation et informations pratiques.',
     title: 'Tarifs des séjours et des stages',

@@ -5,7 +5,7 @@ type TariffsPageData = Pick<Page, 'blocks' | 'slug' | 'title'>
 export function getDefaultTariffsPage(): TariffsPageData {
   return {
     title: 'Tarifs',
-    slug: 'tarifs-2',
+    slug: 'tarifs',
     blocks: [
       {
         blockType: 'pricingGrid',
@@ -61,7 +61,7 @@ export function getDefaultTariffsPage(): TariffsPageData {
       },
       {
         blockType: 'notice',
-        eyebrow: 'D’octobre à fin mai',
+        eyebrow: 'D’octobre à fin mai, selon les températures',
         title: 'Participation au chauffage',
         body: 'Une participation de 50 € par jour est demandée pour le chauffage de la maison.',
         tone: 'soft',

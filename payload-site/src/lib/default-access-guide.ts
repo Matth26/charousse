@@ -7,10 +7,11 @@ export function getDefaultAccessGuide(): AccessGuide {
     blockType: 'accessGuide',
     intro:
       'Charousse se rejoint par les petites routes de la vallée de la Sye. Les deux itinéraires ci-dessous vous conduisent jusqu’au dernier chemin, à parcourir tranquillement.',
-    destination: 'La Charousse · 26400 Gigors-et-Lozeron',
-    wazeUrl: 'https://www.waze.com/ul?q=La%20Charousse%2C%2026400%20Gigors-et-Lozeron&navigate=yes',
+    destination: 'Gîte Charousse\n106 chemin du Savelat\n26400 Gigors-et-Lozeron',
+    wazeUrl:
+      'https://www.waze.com/ul?q=106%20chemin%20du%20Savelat%2C%2026400%20Gigors-et-Lozeron&navigate=yes',
     googleMapsUrl:
-      'https://www.google.com/maps/search/?api=1&query=La%20Charousse%2C%2026400%20Gigors-et-Lozeron',
+      'https://www.google.com/maps/search/?api=1&query=106%20chemin%20du%20Savelat%2C%2026400%20Gigors-et-Lozeron',
     routes: [
       {
         title: 'Depuis Aouste-sur-Sye',

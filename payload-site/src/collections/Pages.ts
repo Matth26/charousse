@@ -30,7 +30,7 @@ export const Pages: CollectionConfig = {
       name: 'slug',
       type: 'text',
       admin: {
-        description: 'Adresse publique : /presentation, /tarifs-2… Générée depuis le titre si vide.',
+        description: 'Adresse publique : /presentation, /tarifs… Générée depuis le titre si vide.',
         position: 'sidebar',
       },
       hooks: {

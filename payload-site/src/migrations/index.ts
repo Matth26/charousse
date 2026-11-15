@@ -1,14 +1,18 @@
-import * as migration_20250929_111647 from './20250929_111647'
-import * as migration_20260701_193427_charousse_stage_models from './20260701_193427_charousse_stage_models'
-import * as migration_20260703_203048_charousse_pages_and_settings from './20260703_203048_charousse_pages_and_settings'
-import * as migration_20260703_210656_charousse_media_sizes from './20260703_210656_charousse_media_sizes'
-import * as migration_20260711_130637_seasonal_issues from './20260711_130637_seasonal_issues'
-import * as migration_20260711_140127_tarifs_page_blocks from './20260711_140127_tarifs_page_blocks'
-import * as migration_20260711_140825_seasonal_brevo_lock from './20260711_140825_seasonal_brevo_lock'
-import * as migration_20260711_141710_access_guide from './20260711_141710_access_guide'
-import * as migration_20260712_000000_remove_access_guide_google_maps_warning from './20260712_000000_remove_access_guide_google_maps_warning'
-import * as migration_20261114_095114_payload_3_93_upgrade from './20261114_095114_payload_3_93_upgrade'
-import * as migration_20261114_103350_members from './20261114_103350_members'
+import * as migration_20250929_111647 from './20250929_111647';
+import * as migration_20260701_193427_charousse_stage_models from './20260701_193427_charousse_stage_models';
+import * as migration_20260703_203048_charousse_pages_and_settings from './20260703_203048_charousse_pages_and_settings';
+import * as migration_20260703_210656_charousse_media_sizes from './20260703_210656_charousse_media_sizes';
+import * as migration_20260711_130637_seasonal_issues from './20260711_130637_seasonal_issues';
+import * as migration_20260711_140127_tarifs_page_blocks from './20260711_140127_tarifs_page_blocks';
+import * as migration_20260711_140825_seasonal_brevo_lock from './20260711_140825_seasonal_brevo_lock';
+import * as migration_20260711_141710_access_guide from './20260711_141710_access_guide';
+import * as migration_20260712_000000_remove_access_guide_google_maps_warning from './20260712_000000_remove_access_guide_google_maps_warning';
+import * as migration_20261114_095114_payload_3_93_upgrade from './20261114_095114_payload_3_93_upgrade';
+import * as migration_20261114_103350_members from './20261114_103350_members';
+import * as migration_20261115_173050_text_image_blocks from './20261115_173050_text_image_blocks';
+import * as migration_20261115_174726_text_image_links from './20261115_174726_text_image_links';
+import * as migration_20261115_181856_remove_dead_fields from './20261115_181856_remove_dead_fields';
+import * as migration_20261115_190000_tarifs_slug from './20261115_190000_tarifs_slug';
 
 export const migrations = [
   {
@@ -66,4 +70,24 @@ export const migrations = [
     down: migration_20261114_103350_members.down,
     name: '20261114_103350_members',
   },
-]
+  {
+    up: migration_20261115_173050_text_image_blocks.up,
+    down: migration_20261115_173050_text_image_blocks.down,
+    name: '20261115_173050_text_image_blocks',
+  },
+  {
+    up: migration_20261115_174726_text_image_links.up,
+    down: migration_20261115_174726_text_image_links.down,
+    name: '20261115_174726_text_image_links',
+  },
+  {
+    up: migration_20261115_181856_remove_dead_fields.up,
+    down: migration_20261115_181856_remove_dead_fields.down,
+    name: '20261115_181856_remove_dead_fields'
+  },
+  {
+    up: migration_20261115_190000_tarifs_slug.up,
+    down: migration_20261115_190000_tarifs_slug.down,
+    name: '20261115_190000_tarifs_slug',
+  },
+];

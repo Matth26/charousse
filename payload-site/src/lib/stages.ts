@@ -7,7 +7,6 @@ import type { Organizer, Stage } from '@/payload-types'
 export type StageSummary = {
   description?: Stage['description']
   summary?: string | null
-  enableOnlinePayment?: boolean | null
   endDate?: string | null
   id: number | string
   organizer?: Organizer | null
@@ -23,7 +22,6 @@ export type StageSummary = {
 function toStageSummary(stage: Stage): StageSummary {
   return {
     description: stage.description,
-    enableOnlinePayment: stage.enableOnlinePayment,
     endDate: stage.endDate,
     id: stage.id,
     organizer: typeof stage.organizer === 'object' ? stage.organizer : null,

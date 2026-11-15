@@ -18,6 +18,7 @@ import { getPayload } from 'payload'
 import { editorConfigFactory, convertMarkdownToLexical } from '@payloadcms/richtext-lexical'
 
 import config from '@payload-config'
+import { autolink } from '@/lib/autolink'
 import { getDefaultAccessGuide } from '@/lib/default-access-guide'
 import { getDefaultTariffsPage } from '@/lib/default-tariffs-page'
 import type { Page, SiteSetting } from '@/payload-types'
@@ -142,7 +143,7 @@ async function run() {
   const toLexical = (markdown?: string | null) => {
     const value = (markdown || '').trim()
     if (!value) return undefined
-    return convertMarkdownToLexical({ editorConfig, markdown: value })
+    return autolink(convertMarkdownToLexical({ editorConfig, markdown: value }))
   }
 
   const warnings: string[] = []
@@ -281,8 +282,8 @@ async function run() {
       slug,
       summary,
       description,
-      startDate: start,
-      endDate: stage.fin || undefined,
+      startDate: start ? new Date(start).toISOString() : undefined,
+      endDate: stage.fin ? new Date(stage.fin).toISOString() : undefined,
       organizer,
       status: 'published' as const,
     }

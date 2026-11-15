@@ -165,6 +165,9 @@ export interface User {
  */
 export interface Media {
   id: number;
+  /**
+   * Décrivez l’image pour les personnes qui ne peuvent pas la voir.
+   */
   alt: string;
   caption?: string | null;
   updatedAt: string;
@@ -214,8 +217,10 @@ export interface Organizer {
   name: string;
   email?: string | null;
   phone?: string | null;
+  /**
+   * Une seule adresse, par exemple https://exemple.fr
+   */
   website?: string | null;
-  bio?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -227,11 +232,17 @@ export interface Page {
   id: number;
   title: string;
   /**
-   * Utilise dans l URL publique: /presentation, /tarifs...
+   * Adresse publique : /presentation, /tarifs… Générée depuis le titre si vide.
    */
   slug: string;
   blocks?:
     | (
+        | {
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'intro';
+          }
         | {
             content?: {
               root: {
@@ -251,6 +262,42 @@ export interface Page {
             id?: string | null;
             blockName?: string | null;
             blockType: 'textSection';
+          }
+        | {
+            heading?: string | null;
+            content?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            image: number | Media;
+            imageSide?: ('right' | 'left') | null;
+            /**
+             * Affichés sous le texte, en capitales avec une flèche.
+             */
+            links?:
+              | {
+                  label: string;
+                  /**
+                   * Une page du site (/calendrier) ou une adresse complète.
+                   */
+                  url: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textImage';
           }
         | {
             image?: (number | null) | Media;
@@ -466,9 +513,13 @@ export interface Stage {
   id: number;
   title: string;
   /**
-   * Utilise dans l URL publique: /stages/mon-stage
+   * Utilisé dans l’URL publique : /stages/mon-stage
    */
   slug: string;
+  /**
+   * Seuls les stages publiés ou complets sont visibles sur le site et dans l’aperçu.
+   */
+  status: 'draft' | 'published' | 'full' | 'cancelled' | 'archived';
   summary?: string | null;
   description?: {
     root: {
@@ -485,23 +536,21 @@ export interface Stage {
     };
     [k: string]: unknown;
   } | null;
+  organizer?: (number | null) | Organizer;
   startDate: string;
   endDate?: string | null;
-  organizer?: (number | null) | Organizer;
   /**
    * Montant en euros, si connu.
    */
   price?: number | null;
-  /**
-   * Nombre de places disponibles.
-   */
-  capacity?: number | null;
-  mainImage?: (number | null) | Media;
-  gallery?: (number | Media)[] | null;
-  status: 'draft' | 'published' | 'full' | 'cancelled' | 'archived';
-  enableOnlinePayment?: boolean | null;
   seo?: {
+    /**
+     * Titre destiné aux moteurs de recherche.
+     */
     title?: string | null;
+    /**
+     * Résumé destiné aux résultats des moteurs de recherche.
+     */
     description?: string | null;
   };
   updatedAt: string;
@@ -543,6 +592,9 @@ export interface Membership {
   paymentStatus: 'pending' | 'paid' | 'exempt' | 'refunded';
   paymentMethod?: ('cash' | 'cheque' | 'transfer' | 'card' | 'other') | null;
   paidAt?: string | null;
+  /**
+   * Référence interne du règlement, sans coordonnées bancaires.
+   */
   paymentReference?: string | null;
   source?: ('admin' | 'website') | null;
   notes?: string | null;
@@ -732,7 +784,6 @@ export interface OrganizersSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   website?: T;
-  bio?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -746,10 +797,34 @@ export interface PagesSelect<T extends boolean = true> {
   blocks?:
     | T
     | {
+        intro?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
         textSection?:
           | T
           | {
               content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        textImage?:
+          | T
+          | {
+              heading?: T;
+              content?: T;
+              image?: T;
+              imageSide?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    id?: T;
+                  };
               id?: T;
               blockName?: T;
             };
@@ -950,17 +1025,13 @@ export interface SeasonalIssuesSelect<T extends boolean = true> {
 export interface StagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  status?: T;
   summary?: T;
   description?: T;
+  organizer?: T;
   startDate?: T;
   endDate?: T;
-  organizer?: T;
   price?: T;
-  capacity?: T;
-  mainImage?: T;
-  gallery?: T;
-  status?: T;
-  enableOnlinePayment?: T;
   seo?:
     | T
     | {

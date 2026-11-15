@@ -12,6 +12,70 @@ const textSection: Block = {
   ],
 }
 
+const intro: Block = {
+  slug: 'intro',
+  labels: { plural: 'Introductions', singular: 'Introduction' },
+  fields: [
+    {
+      name: 'text',
+      type: 'textarea',
+      label: 'Texte',
+      required: true,
+    },
+  ],
+}
+
+const textImage: Block = {
+  slug: 'textImage',
+  labels: { plural: 'Textes avec photo', singular: 'Texte avec photo' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      label: 'Intertitre',
+    },
+    {
+      name: 'content',
+      type: 'richText',
+      label: 'Texte',
+    },
+    {
+      name: 'image',
+      type: 'upload',
+      label: 'Photo',
+      relationTo: 'media',
+      required: true,
+    },
+    {
+      name: 'imageSide',
+      type: 'radio',
+      defaultValue: 'right',
+      label: 'Photo à',
+      options: [
+        { label: 'Droite', value: 'right' },
+        { label: 'Gauche', value: 'left' },
+      ],
+    },
+    {
+      name: 'links',
+      type: 'array',
+      admin: { description: 'Affichés sous le texte, en capitales avec une flèche.' },
+      label: 'Liens',
+      labels: { plural: 'Liens', singular: 'Lien' },
+      fields: [
+        { name: 'label', type: 'text', label: 'Texte du lien', required: true },
+        {
+          name: 'url',
+          type: 'text',
+          admin: { description: 'Une page du site (/calendrier) ou une adresse complète.' },
+          label: 'Adresse',
+          required: true,
+        },
+      ],
+    },
+  ],
+}
+
 const image: Block = {
   slug: 'image',
   labels: { plural: 'Images', singular: 'Image' },
@@ -263,7 +327,7 @@ const accessGuide: Block = {
     },
     {
       name: 'destination',
-      type: 'text',
+      type: 'textarea',
       label: 'Destination affichée',
       required: true,
     },
@@ -353,7 +417,9 @@ const accessGuide: Block = {
 }
 
 export const pageBlocks: Block[] = [
+  intro,
   textSection,
+  textImage,
   image,
   slideshow,
   pricingGrid,
