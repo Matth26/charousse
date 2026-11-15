@@ -2,6 +2,7 @@ import React from 'react'
 import './styles.css'
 
 import { SiteChrome } from '@/components/SiteChrome'
+import RefreshPreviewOnSave from '@/components/RefreshPreviewOnSave'
 import { getSiteSettings } from '@/lib/settings'
 
 export const metadata = {
@@ -27,6 +28,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         />
       </head>
       <body>
+        <RefreshPreviewOnSave />
         <SiteChrome
           footer={{ copyright: settings.copyright, email: settings.email, social: settings.social }}
         >

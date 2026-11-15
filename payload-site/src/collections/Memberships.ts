@@ -116,6 +116,7 @@ export const Memberships: CollectionConfig = {
     {
       name: 'status',
       type: 'select',
+      admin: { components: { Cell: '/components/admin/StatusCell' } },
       defaultValue: 'active',
       label: 'Statut',
       options: [
@@ -138,6 +139,7 @@ export const Memberships: CollectionConfig = {
         {
           name: 'paymentStatus',
           type: 'select',
+          admin: { components: { Cell: '/components/admin/StatusCell' } },
           defaultValue: 'pending',
           label: 'Paiement',
           options: [
@@ -169,7 +171,12 @@ export const Memberships: CollectionConfig = {
       ],
     },
     // Reference interne seulement, jamais de coordonnees bancaires.
-    { name: 'paymentReference', type: 'text', label: 'Référence du règlement' },
+    {
+      name: 'paymentReference',
+      type: 'text',
+      admin: { description: 'Référence interne du règlement, sans coordonnées bancaires.' },
+      label: 'Référence du règlement',
+    },
     {
       name: 'source',
       type: 'select',

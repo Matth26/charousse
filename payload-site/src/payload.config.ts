@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
 import { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
+import { fr } from '@payloadcms/translations/languages/fr'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
@@ -62,6 +63,17 @@ const sharp = (isCLI || !isProduction
 
 export default buildConfig({
   admin: {
+    components: {
+      beforeDashboard: ['/components/admin/Dashboard'],
+      graphics: {
+        Icon: '/components/admin/Icon',
+        Logo: '/components/admin/Logo',
+      },
+    },
+    dateFormat: "d MMMM yyyy 'à' HH:mm",
+    meta: {
+      titleSuffix: '- Charousse',
+    },
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),
@@ -69,6 +81,10 @@ export default buildConfig({
   },
   collections: [Users, Media, Organizers, Pages, SeasonalIssues, Stages, Members, Memberships],
   globals: [SiteSettings],
+  i18n: {
+    fallbackLanguage: 'fr',
+    supportedLanguages: { fr },
+  },
   editor: lexicalEditor(),
   sharp,
   secret: process.env.PAYLOAD_SECRET || '',

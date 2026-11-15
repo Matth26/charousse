@@ -10,6 +10,7 @@ export const Organizers: CollectionConfig = {
     group: 'Stages',
     useAsTitle: 'name',
   },
+  labels: { plural: 'Organisateurs', singular: 'Organisateur' },
   fields: [
     {
       name: 'name',
@@ -25,7 +26,7 @@ export const Organizers: CollectionConfig = {
     {
       name: 'phone',
       type: 'text',
-      label: 'Telephone',
+      label: 'Téléphone',
     },
     {
       name: 'website',
@@ -35,7 +36,7 @@ export const Organizers: CollectionConfig = {
     {
       name: 'bio',
       type: 'textarea',
-      label: 'Presentation',
+      label: 'Présentation',
     },
   ],
 }

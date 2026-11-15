@@ -13,23 +13,30 @@ export const Media: CollectionConfig = {
     read: () => true,
   },
   admin: {
-    useAsTitle: 'alt',
+    defaultColumns: ['filename', 'alt', 'caption', 'updatedAt'],
+    group: 'Bibliothèque',
+    useAsTitle: 'filename',
   },
+  labels: { plural: 'Médias', singular: 'Média' },
   fields: [
     {
       name: 'alt',
       type: 'text',
+      admin: { description: 'Décrivez l’image pour les personnes qui ne peuvent pas la voir.' },
+      label: 'Texte alternatif',
       required: true,
     },
     {
       name: 'caption',
       type: 'text',
+      label: 'Légende',
     },
   ],
   hooks: {
     beforeOperation: [optimizeMediaUpload],
   },
   upload: {
+    adminThumbnail: 'sm',
     // crop/focalPoint need sharp interactively (absent on Workers); resizing is
     // pre-generated at import time (sharp runs locally) via imageSizes below.
     crop: false,
