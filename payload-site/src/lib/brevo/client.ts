@@ -212,3 +212,55 @@ export async function updateBrevoCampaignDraft(
     { fetchImpl: options.fetchImpl, operation: 'update' },
   )
 }
+
+// Double opt-in : Brevo envoie le courriel de confirmation, le contact n entre dans la liste
+// qu apres le clic.
+export async function requestBrevoNewsletterOptin(
+  email: string,
+  options: { config?: BrevoConfig; env?: Record<string, string | undefined>; fetchImpl?: typeof fetch } = {},
+): Promise<void> {
+  const env = options.env || process.env
+  const listID = Number(env.BREVO_NEWSLETTER_LIST_ID)
+  const templateID = Number(env.BREVO_DOI_TEMPLATE_ID)
+  if (!(listID > 0) || !(templateID > 0) || !env.PUBLIC_SITE_URL) {
+    throw new Error('La variable BREVO_NEWSLETTER_LIST_ID, BREVO_DOI_TEMPLATE_ID ou PUBLIC_SITE_URL est absente.')
+  }
+
+  await requestBrevo<unknown>(
+    options.config || getBrevoConfig(env),
+    '/contacts/doubleOptinConfirmation',
+    {
+      body: JSON.stringify({
+        email,
+        includeListIds: [listID],
+        redirectionUrl: new URL('/rubrique', env.PUBLIC_SITE_URL).toString(),
+        templateId: templateID,
+      }),
+      method: 'POST',
+    },
+    { fetchImpl: options.fetchImpl, operation: 'newsletter_optin' },
+  )
+}
+
+// Courriel transactionnel (formulaire de contact), envoye avec l expediteur Brevo du site.
+export async function sendBrevoEmail(
+  message: { replyTo: { email: string; name: string }; subject: string; text: string; to: string },
+  options: { config?: BrevoConfig; fetchImpl?: typeof fetch } = {},
+): Promise<void> {
+  const config = options.config || getBrevoConfig()
+  await requestBrevo<unknown>(
+    config,
+    '/smtp/email',
+    {
+      body: JSON.stringify({
+        replyTo: message.replyTo,
+        sender: { id: config.senderID },
+        subject: message.subject,
+        textContent: message.text,
+        to: [{ email: message.to }],
+      }),
+      method: 'POST',
+    },
+    { fetchImpl: options.fetchImpl, operation: 'contact_email' },
+  )
+}
