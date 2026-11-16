@@ -123,7 +123,14 @@ export default async function StagePage({ params }: Props) {
                 <dl className="infos__liste">
                   <div>
                     <dt>Dates</dt>
-                    <dd>{formatStageDateRange(stage.startDate, stage.endDate)}</dd>
+                    <dd>
+                      {formatStageDateRange(
+                        stage.startDate,
+                        stage.endDate,
+                        stage.startTime,
+                        stage.endTime,
+                      )}
+                    </dd>
                   </div>
                   {stage.status === 'full' ? (
                     <div>

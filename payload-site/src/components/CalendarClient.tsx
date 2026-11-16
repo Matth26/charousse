@@ -3,7 +3,14 @@
 import Link from 'next/link'
 import React, { useMemo, useState } from 'react'
 
-import { compactRange, compactRangeTokens, monthLabel, parseStageDate } from '@/lib/dates'
+import {
+  compactRange,
+  compactRangeTokens,
+  formatStageHours,
+  formatTime,
+  monthLabel,
+  parseStageDate,
+} from '@/lib/dates'
 import { EMAIL } from '@/lib/site'
 import type { StageSummary } from '@/lib/stages'
 
@@ -19,6 +26,12 @@ type MonthGroup = {
 }
 
 const WEEKDAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
+
+// Creneaux libres et fermetures : un libelle et un style a part dans le calendrier.
+const KINDS: Partial<Record<string, { label: string; modifier: string }>> = {
+  available: { label: 'Libre pour un stage', modifier: 'libre' },
+  closed: { label: 'Maison fermée', modifier: 'ferme' },
+}
 
 function normalize(value: string): string {
   return value.replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr')
@@ -60,12 +73,15 @@ function groupByMonth(stages: PreparedStage[]): MonthGroup[] {
 
 function StageRow({ stage }: { stage: PreparedStage }) {
   const isRange = stage.start.getTime() !== stage.end.getTime()
-  const meta = stage.organizer ? stage.organizer.name : 'Libre pour un stage'
+  // Sur plusieurs jours, ce sont les horaires habituels : ils restent sur la fiche.
+  const hours = isRange ? '' : formatStageHours(stage)
+  const kind = KINDS[stage.kind || '']
+  const meta = kind ? kind.label : stage.organizer?.name
   const showSummary =
     Boolean(stage.summary) && normalize(stage.summary || '') !== normalize(stage.title)
 
   return (
-    <Link className={stage.organizer ? 'stage' : 'stage stage--libre'} href={`/stages/${stage.slug}`}>
+    <Link className={kind ? `stage stage--${kind.modifier}` : 'stage'} href={`/stages/${stage.slug}`}>
       <span className="stage__dates">
         {compactRangeTokens(stage.start, isRange ? stage.end : null).map((token, index) =>
           token.weekday ? (
@@ -76,6 +92,7 @@ function StageRow({ stage }: { stage: PreparedStage }) {
             <React.Fragment key={index}>{token.text}</React.Fragment>
           ),
         )}
+        {hours ? <span className="stage__heures">{hours}</span> : null}
       </span>
       <div className="stage__body">
         <h3 className="stage__titre">{stage.title}</h3>
@@ -105,6 +122,13 @@ type WeekRow = {
   days: (number | null)[]
   lanes: number
   segments: BarSegment[]
+}
+
+// '17:00' -> 17/24 de la journee.
+function dayFraction(time: string | null | undefined, fallback: number) {
+  if (!time) return fallback
+  const [hours, minutes] = time.split(':').map(Number)
+  return (hours + minutes / 60) / 24
 }
 
 function buildWeeks(year: number, month: number, events: PreparedStage[]): WeekRow[] {
@@ -234,24 +258,33 @@ function MonthView({ stages }: { stages: PreparedStage[] }) {
             {week.segments.map((segment) => {
               const isRange = segment.stage.start.getTime() !== segment.stage.end.getTime()
               const isPast = segment.stage.end.getTime() < todayUTC
-              const isAvailable = !segment.stage.organizer
+              const kind = KINDS[segment.stage.kind || '']
+              const hours = formatStageHours(segment.stage)
+              // Arrivee a 17h : la barre part aux 17/24 de la case du premier jour.
+              const startCol =
+                segment.startCol +
+                (isRange && !segment.continuesLeft ? dayFraction(segment.stage.startTime, 0) : 0)
+              const endCol =
+                segment.endCol +
+                (isRange && !segment.continuesRight ? dayFraction(segment.stage.endTime, 1) : 1)
               const padLeft = segment.continuesLeft ? 0 : 5
               const padRight = segment.continuesRight ? 0 : 5
               const radius = `${segment.continuesLeft ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesLeft ? 0 : 3}px`
               return (
                 <Link
-                  aria-label={`${segment.stage.title}${isAvailable ? ', Libre pour un stage' : ''}, ${compactRange(segment.stage.start, isRange ? segment.stage.end : null)}`}
-                  className={`cal-barre${isPast ? ' est-passe' : ''}${isAvailable ? ' cal-barre--libre' : ''}`}
+                  aria-label={`${segment.stage.title}${kind ? `, ${kind.label}` : ''}, ${compactRange(segment.stage.start, isRange ? segment.stage.end : null)}${hours ? `, ${hours}` : ''}`}
+                  className={`cal-barre${isPast ? ' est-passe' : ''}${kind ? ` cal-barre--${kind.modifier}` : ''}${isRange ? '' : ' cal-barre--court'}`}
                   href={`/stages/${segment.stage.slug}`}
                   key={`${segment.stage.id}-${segment.lane}`}
                   style={{
                     borderRadius: radius,
                     bottom: 10 + segment.lane * 30,
-                    left: `calc(${(segment.startCol / 7) * 100}% + ${padLeft}px)`,
-                    width: `calc(${((segment.endCol - segment.startCol + 1) / 7) * 100}% - ${padLeft + padRight}px)`,
+                    left: `calc(${(startCol / 7) * 100}% + ${padLeft}px)`,
+                    width: `calc(${((endCol - startCol) / 7) * 100}% - ${padLeft + padRight}px)`,
                   }}
                 >
                   {segment.continuesLeft ? '… ' : ''}
+                  {!isRange && segment.stage.startTime ? `${formatTime(segment.stage.startTime)} ` : ''}
                   {segment.stage.title}
                 </Link>
               )

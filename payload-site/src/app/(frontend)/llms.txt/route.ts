@@ -1,3 +1,4 @@
+import { formatStageHours } from '@/lib/dates'
 import { getPageBySlug } from '@/lib/pages'
 import { absoluteURL, SITE_DESCRIPTION, stageDates } from '@/lib/seo'
 import { listPublishedSeasonalIssues } from '@/lib/seasonal-issues'
@@ -73,6 +74,7 @@ export async function GET() {
         `/stages/${stage.slug}`,
         [
           stageDates(stage.startDate, stage.endDate),
+          formatStageHours(stage),
           stage.organizer?.name && `proposé par ${stage.organizer.name}`,
           stage.status === 'full' && 'complet',
         ]

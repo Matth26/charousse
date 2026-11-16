@@ -214,13 +214,24 @@ export function siteJsonLd({ email, sameAs }: { email: string; sameAs: string[] 
   }
 }
 
+// '2027-06-12' + '17:00' -> '2027-06-12T17:00:00+02:00' : heure de Paris, ete comme hiver.
+function eventDate(date?: string | null, time?: string | null) {
+  const day = date?.slice(0, 10)
+  if (!day || !time) return day
+  const offset = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' })
+    .formatToParts(new Date(`${day}T12:00:00Z`))
+    .find((part) => part.type === 'timeZoneName')!
+    .value.slice(3)
+  return `${day}T${time}:00${offset}`
+}
+
 export function stageJsonLd(stage: StageSummary) {
   const { description } = stageSeo(stage)
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
     description,
-    endDate: (stage.endDate || stage.startDate)?.slice(0, 10),
+    endDate: eventDate(stage.endDate || stage.startDate, stage.endTime),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     image: absoluteURL(DEFAULT_IMAGE.url),
@@ -233,7 +244,7 @@ export function stageJsonLd(stage: StageSummary) {
           ...(stage.organizer.website ? { url: stage.organizer.website } : {}),
         }
       : undefined,
-    startDate: stage.startDate?.slice(0, 10),
+    startDate: eventDate(stage.startDate, stage.startTime),
     url: absoluteURL(`/stages/${stage.slug}`),
   }
 }

@@ -815,6 +815,14 @@ figcaption,
   text-transform: uppercase;
 }
 
+.stage__heures {
+  display: block;
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-top: 2px;
+  text-transform: none;
+}
+
 /* Le jour de la semaine ne s affiche que lorsqu il y a la place. Sur les
    ecrans intermediaires, on revient a la colonne compacte sans les jours ;
    en dessous de 900px la date passe sur sa propre ligne et retrouve la place. */
@@ -842,7 +850,8 @@ figcaption,
   transition: color 0.2s ease;
 }
 
-.stage--libre .stage__titre {
+.stage--libre .stage__titre,
+.stage--ferme .stage__titre {
   color: var(--estompe);
 }
 
@@ -1078,6 +1087,42 @@ figcaption,
   border: 1px solid var(--estompe);
   color: var(--estompe);
   line-height: 24px;
+}
+
+/* Maison fermee (treve hivernale) : hachures grises. */
+.cal-barre.cal-barre--ferme,
+.cal-barre.cal-barre--ferme:hover {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--estompe) 22%, transparent) 0 3px,
+    transparent 3px 7px
+  );
+  border-left-color: var(--estompe);
+  color: var(--estompe);
+}
+
+/* Evenement d une journee (kirtan, journee de pratique) : un point, pas une barre. */
+.cal-barre.cal-barre--court,
+.cal-barre.cal-barre--court:hover {
+  background: transparent;
+  border: 0;
+  line-height: 26px;
+  padding-left: 4px;
+}
+
+.cal-barre.cal-barre--court:hover {
+  text-decoration: underline;
+}
+
+.cal-barre--court::before {
+  background: currentColor;
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: middle;
+  width: 6px;
 }
 
 @media (max-width: 640px) {

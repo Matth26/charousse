@@ -83,7 +83,12 @@ export function compactRange(start: Date | null, end: Date | null) {
     .join('')
 }
 
-export function formatStageDateRange(startDate?: string | null, endDate?: string | null) {
+export function formatStageDateRange(
+  startDate?: string | null,
+  endDate?: string | null,
+  startTime?: string | null,
+  endTime?: string | null,
+) {
   if (!startDate) return 'Dates à confirmer'
 
   const start = parseStageDate(startDate)
@@ -97,8 +102,12 @@ export function formatStageDateRange(startDate?: string | null, endDate?: string
   const startWeekday = WEEKDAYS_FULL[start.getUTCDay()]
 
   if (!end || start.getTime() === end.getTime()) {
-    return `${startWeekday} ${startDay} ${startMonth}`
+    const hours = formatStageHours({ startTime, endTime })
+    return `${startWeekday} ${startDay} ${startMonth}${hours ? `, ${hours}` : ''}`
   }
+
+  const from = startTime ? ` à ${formatTime(startTime)}` : ''
+  const to = endTime ? ` à ${formatTime(endTime)}` : ''
 
   const endDay = end.getUTCDate()
   const endMonth = MONTHS[end.getUTCMonth()]
@@ -107,12 +116,40 @@ export function formatStageDateRange(startDate?: string | null, endDate?: string
 
   // Meme annee : on n affiche pas l annee ; elle ne revient que si elle differe.
   if (start.getUTCMonth() === end.getUTCMonth() && startYear === endYear) {
-    return `du ${startWeekday} ${startDay} au ${endWeekday} ${endDay} ${endMonth}`
+    return `du ${startWeekday} ${startDay}${from} au ${endWeekday} ${endDay} ${endMonth}${to}`
   }
 
   if (startYear === endYear) {
-    return `du ${startWeekday} ${startDay} ${startMonth} au ${endWeekday} ${endDay} ${endMonth}`
+    return `du ${startWeekday} ${startDay} ${startMonth}${from} au ${endWeekday} ${endDay} ${endMonth}${to}`
   }
 
-  return `du ${startWeekday} ${startDay} ${startMonth} ${startYear} au ${endWeekday} ${endDay} ${endMonth} ${endYear}`
+  return `du ${startWeekday} ${startDay} ${startMonth} ${startYear}${from} au ${endWeekday} ${endDay} ${endMonth} ${endYear}${to}`
+}
+
+/** '17:00' -> '17h', '19:30' -> '19h30'. */
+export function formatTime(value?: string | null) {
+  if (!value) return ''
+  const [hours, minutes] = value.split(':')
+  return `${Number(hours)}h${minutes === '00' ? '' : minutes}`
+}
+
+type StageTimes = {
+  endDate?: string | null
+  endTime?: string | null
+  startDate?: string | null
+  startTime?: string | null
+}
+
+// L heure de debut vaut pour le premier jour, celle de fin pour le dernier.
+export function formatStageHours({ endDate, endTime, startDate, startTime }: StageTimes) {
+  const from = formatTime(startTime)
+  const to = formatTime(endTime)
+  const sameDay = !endDate || endDate.slice(0, 10) === startDate?.slice(0, 10)
+
+  if (!sameDay) {
+    return [from && `arrivée à ${from}`, to && `départ à ${to}`].filter(Boolean).join(', ')
+  }
+  if (from && to) return `de ${from} à ${to}`
+  if (from) return `à ${from}`
+  return to ? `jusqu’à ${to}` : ''
 }

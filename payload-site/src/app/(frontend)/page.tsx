@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import React from 'react'
 
-import { compactRangeTokens, parseStageDate } from '@/lib/dates'
+import { compactRangeTokens, formatStageHours, parseStageDate } from '@/lib/dates'
 import { responsiveImage } from '@/lib/image'
 import { getMediaByFilename } from '@/lib/media'
 import { pageMeta } from '@/lib/seo'
@@ -96,6 +96,7 @@ export default async function HomePage() {
               const start = parseStageDate(stage.startDate)
               const end = parseStageDate(stage.endDate) || start
               const meta = stage.organizer?.name || ''
+              const hours = start?.getTime() === end?.getTime() ? formatStageHours(stage) : ''
 
               return (
                 <Link className="stage rv" href={`/stages/${stage.slug}`} key={stage.id}>
@@ -109,6 +110,7 @@ export default async function HomePage() {
                         <React.Fragment key={index}>{token.text}</React.Fragment>
                       ),
                     )}
+                    {hours ? <span className="stage__heures">{hours}</span> : null}
                   </span>
                   <div className="stage__body">
                     <h3 className="stage__titre">{stage.title}</h3>

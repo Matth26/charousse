@@ -286,6 +286,17 @@ async function run() {
       endDate: stage.fin ? new Date(stage.fin).toISOString() : undefined,
       organizer,
       status: 'published' as const,
+      kind: organizer
+        ? ('stage' as const)
+        : /disponible/i.test(title)
+          ? ('available' as const)
+          : /^trêve/i.test(title)
+            ? ('closed' as const)
+            : ('stage' as const),
+      // Les heures par defaut (17h-16h) n ont de sens que sur plusieurs jours.
+      ...(!stage.fin || stage.fin.slice(0, 10) === start?.slice(0, 10)
+        ? { endTime: null, startTime: null }
+        : {}),
     }
 
     const existing = await payload.find({

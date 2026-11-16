@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { formatStageDateRange, formatStageHours } from '../../src/lib/dates'
 import { excerpt, jsonLd, pageSeo, stageDates, stageJsonLd, stageSeo } from '../../src/lib/seo'
 
 const lexical = (text: string) => ({
@@ -51,6 +52,27 @@ describe('seo', () => {
       startDate: '2027-08-01',
       url: 'https://charousse.fr/stages/yoga-2027-08-01',
     })
+  })
+
+  it('adds Paris times to the Event, summer and winter', () => {
+    expect(stageJsonLd({ ...stage, endTime: '16:00', startTime: '17:00' })).toMatchObject({
+      endDate: '2027-08-07T16:00:00+02:00',
+      startDate: '2027-08-01T17:00:00+02:00',
+    })
+    const kirtan = { endDate: '2026-11-12', endTime: '21:00', startDate: '2026-11-12', startTime: '19:30' }
+    expect(stageJsonLd({ ...stage, ...kirtan }).startDate).toBe('2026-11-12T19:30:00+01:00')
+    expect(formatStageHours(kirtan)).toBe('de 19h30 à 21h')
+    expect(formatStageHours({ ...stage, endTime: '16:00', startTime: '17:00' })).toBe(
+      'arrivée à 17h, départ à 16h',
+    )
+    expect(formatStageHours(stage)).toBe('')
+    expect(formatStageDateRange('2026-11-09', '2026-11-13', '17:00', '16:00')).toBe(
+      'du lundi 9 à 17h au vendredi 13 novembre à 16h',
+    )
+    expect(formatStageDateRange('2026-11-12', '2026-11-12', '19:30', '21:00')).toBe(
+      'jeudi 12 novembre, de 19h30 à 21h',
+    )
+    expect(formatStageDateRange('2026-11-09', '2026-11-13')).toBe('du lundi 9 au vendredi 13 novembre')
   })
 
   it('falls back to the page content for unknown pages', () => {

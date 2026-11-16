@@ -1,4 +1,13 @@
 import type { CollectionConfig } from 'payload'
+import { select } from 'payload/shared'
+
+import { formatTime } from '@/lib/dates'
+
+// Heure de Paris, au quart d heure, de 6h a 23h45.
+const timeOptions = Array.from({ length: 72 }, (_, index) => {
+  const value = `${String(6 + Math.floor(index / 4)).padStart(2, '0')}:${String((index % 4) * 15).padStart(2, '0')}`
+  return { label: formatTime(value), value }
+})
 
 const previewURL = (data: Record<string, unknown>) =>
   data.slug && (data.status === 'published' || data.status === 'full')
@@ -59,6 +68,22 @@ export const Stages: CollectionConfig = {
       required: true,
     },
     {
+      name: 'kind',
+      type: 'select',
+      admin: {
+        description: 'Change l’apparence dans le calendrier.',
+        position: 'sidebar',
+      },
+      defaultValue: 'stage',
+      label: 'Type',
+      options: [
+        { label: 'Stage', value: 'stage' },
+        { label: 'Créneau libre', value: 'available' },
+        { label: 'Maison fermée', value: 'closed' },
+      ],
+      required: true,
+    },
+    {
       type: 'tabs',
       tabs: [
         {
@@ -112,6 +137,43 @@ export const Stages: CollectionConfig = {
                     width: '50%',
                   },
                   label: 'Date de fin',
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'startTime',
+                  type: 'select',
+                  admin: { description: 'Le premier jour.', width: '50%' },
+                  defaultValue: '17:00',
+                  label: 'Heure de début',
+                  options: timeOptions,
+                },
+                {
+                  name: 'endTime',
+                  type: 'select',
+                  admin: { description: 'Le dernier jour.', width: '50%' },
+                  defaultValue: '16:00',
+                  label: 'Heure de fin',
+                  options: timeOptions,
+                  validate: (
+                    value: Parameters<typeof select>[0],
+                    args: Parameters<typeof select>[1],
+                  ) => {
+                    const valid = select(value, args)
+                    if (valid !== true) return valid
+                    const { endDate, startDate, startTime } = args.siblingData as {
+                      endDate?: string | null
+                      startDate?: string | null
+                      startTime?: string | null
+                    }
+                    const sameDay = !endDate || endDate.slice(0, 10) === startDate?.slice(0, 10)
+                    return !value || !startTime || !sameDay || value > startTime
+                      ? true
+                      : 'Sur une seule journée, l’heure de fin doit suivre l’heure de début.'
+                  },
                 },
               ],
             },

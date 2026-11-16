@@ -5,15 +5,18 @@ import { cache } from 'react'
 import type { Organizer, Stage } from '@/payload-types'
 
 export type StageSummary = {
+  kind?: Stage['kind']
   description?: Stage['description']
   summary?: string | null
   endDate?: string | null
+  endTime?: string | null
   id: number | string
   organizer?: Organizer | null
   price?: number | null
   seo?: Stage['seo']
   slug: string
   startDate?: string | null
+  startTime?: string | null
   status?: Stage['status']
   title: string
   updatedAt?: string
@@ -21,14 +24,17 @@ export type StageSummary = {
 
 function toStageSummary(stage: Stage): StageSummary {
   return {
+    kind: stage.kind,
     description: stage.description,
     endDate: stage.endDate,
+    endTime: stage.endTime,
     id: stage.id,
     organizer: typeof stage.organizer === 'object' ? stage.organizer : null,
     price: stage.price,
     seo: stage.seo,
     slug: stage.slug,
     startDate: stage.startDate,
+    startTime: stage.startTime,
     status: stage.status,
     summary: stage.summary,
     title: stage.title,
