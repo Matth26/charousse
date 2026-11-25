@@ -3,6 +3,7 @@ import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
 
 import { parisMonthStartISO, parisTodayISO } from '@/lib/dates'
+import type { IcsStage } from '@/lib/ics'
 import type { Organizer, Stage } from '@/payload-types'
 
 export type StageSummary = {
@@ -129,6 +130,70 @@ export const getCalendarStages = cache(async (limit = 200): Promise<CalendarStag
     status: stage.status,
     summary: stage.summary,
     title: stage.title,
+  }))
+})
+
+export function stageToIcsStage(stage: StageSummary): IcsStage {
+  return {
+    endDate: stage.endDate,
+    endTime: stage.endTime,
+    id: stage.id,
+    kind: stage.kind,
+    organizerName: stage.organizer?.name || null,
+    slug: stage.slug,
+    startDate: stage.startDate,
+    startTime: stage.startTime,
+    status: stage.status,
+    summary: stage.summary,
+    title: stage.title,
+    updatedAt: stage.updatedAt,
+  }
+}
+
+// Flux iCalendar : stages publies/complets depuis le debut du mois en cours,
+// sans les creneaux libres ni les fermetures de la maison.
+export const getIcsStages = cache(async (limit = 200): Promise<IcsStage[]> => {
+  const payload = await getPayload({ config: configPromise })
+  const result = await payload.find({
+    collection: 'stages' as never,
+    depth: 1,
+    limit,
+    populate: { organizers: { name: true } } as never,
+    select: {
+      endDate: true,
+      endTime: true,
+      kind: true,
+      organizer: true,
+      slug: true,
+      startDate: true,
+      startTime: true,
+      status: true,
+      summary: true,
+      title: true,
+      updatedAt: true,
+    } as never,
+    sort: 'startDate',
+    where: {
+      and: [
+        ...publicSince(parisMonthStartISO()),
+        { or: [{ kind: { equals: 'stage' } }, { kind: { exists: false } }] },
+      ],
+    },
+  })
+
+  return (result.docs as Stage[]).map((stage) => ({
+    endDate: stage.endDate,
+    endTime: stage.endTime,
+    id: stage.id,
+    kind: stage.kind,
+    organizerName: organizerOf(stage)?.name || null,
+    slug: stage.slug,
+    startDate: stage.startDate,
+    startTime: stage.startTime,
+    status: stage.status,
+    summary: stage.summary,
+    title: stage.title,
+    updatedAt: stage.updatedAt,
   }))
 })
 

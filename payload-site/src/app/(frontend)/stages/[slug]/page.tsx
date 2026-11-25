@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
+import { StageCalendarMenu } from '@/components/CalendarExport'
 import { formatStageDateRange } from '@/lib/dates'
+import { googleCalendarStageUrl } from '@/lib/ics'
 import { responsiveImage } from '@/lib/image'
 import { getMediaByFilename } from '@/lib/media'
 import { jsonLd, lexicalToText, pageMeta, stageJsonLd, stageSeo } from '@/lib/seo'
 import { PHOTOS, PHOTO_FILES } from '@/lib/site'
-import { getStageBySlug } from '@/lib/stages'
+import { getStageBySlug, stageToIcsStage } from '@/lib/stages'
 import { safeHref } from '@/lib/url'
 
 export const dynamic = 'force-dynamic'
@@ -191,6 +193,13 @@ export default async function StagePage({ params }: Props) {
                       </a>
                     ) : null}
                   </div>
+                ) : null}
+
+                {!isSlot && stage.startDate ? (
+                  <StageCalendarMenu
+                    googleUrl={googleCalendarStageUrl(stageToIcsStage(stage))}
+                    icsHref={`/stages/${encodeURIComponent(stage.slug)}/calendrier.ics`}
+                  />
                 ) : null}
 
                 <div className="infos__venir">

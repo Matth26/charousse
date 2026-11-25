@@ -1,8 +1,9 @@
 import React from 'react'
 
 import { CalendarClient } from '@/components/CalendarClient'
+import { CalendarSubscribe } from '@/components/CalendarExport'
 import { parisTodayISO } from '@/lib/dates'
-import { pageMeta } from '@/lib/seo'
+import { absoluteURL, pageMeta } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 import { getCalendarStages } from '@/lib/stages'
 
@@ -26,8 +27,9 @@ export default async function CalendarPage() {
 
   return (
     <>
-      <header className="wrap entete-page">
+      <header className="wrap entete-page entete-page--avec-action">
         <h1 className="entete-page__titre">Calendrier</h1>
+        <CalendarSubscribe feedUrl={absoluteURL('/calendrier.ics')} />
       </header>
 
       <CalendarClient
