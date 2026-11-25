@@ -1,4 +1,5 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-d1-sqlite'
+import { sql } from '@payloadcms/db-d1-sqlite'
+import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-d1-sqlite'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.run(sql`ALTER TABLE \`stages\` ADD \`start_time\` text DEFAULT '17:00';`)
