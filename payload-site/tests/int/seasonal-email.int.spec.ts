@@ -277,4 +277,72 @@ describe('seasonal email rendering regressions', () => {
     await expect(renderSeasonalEmail(issueFixture())).rejects.toBeInstanceOf(SeasonalEmailRenderError)
     await expect(renderSeasonalEmail(issueFixture())).rejects.toThrow(/http ou https/)
   })
+
+  it('converts WebP and oversized email images via Cloudflare in production while keeping PNG and sized JPEG', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+
+    const webpHtml = toHTML(
+      renderSeasonalBlocks(
+        [
+          {
+            blockType: 'image',
+            image: {
+              ...media,
+              filename: 'jardin.webp',
+              mimeType: 'image/webp',
+              sizes: undefined,
+              url: '/api/media/file/jardin.webp',
+              width: 800,
+            },
+          },
+        ],
+        siteURL,
+      ),
+    )
+    expect(webpHtml).toContain(
+      'src="https://charousse.fr/cdn-cgi/image/width=1088,fit=scale-down,format=jpeg,quality=82,onerror=redirect/api/media/file/jardin.webp"',
+    )
+
+    const pngHtml = toHTML(
+      renderSeasonalBlocks(
+        [
+          {
+            blockType: 'image',
+            image: {
+              ...media,
+              filename: 'plan.png',
+              mimeType: 'image/png',
+              sizes: undefined,
+              url: '/api/media/file/plan.png',
+              width: 2000,
+            },
+          },
+        ],
+        siteURL,
+      ),
+    )
+    expect(pngHtml).toContain(
+      'src="https://charousse.fr/cdn-cgi/image/width=1088,fit=scale-down,quality=82,onerror=redirect/api/media/file/plan.png"',
+    )
+
+    const sizedJpegHtml = toHTML(
+      renderSeasonalBlocks(
+        [
+          {
+            blockType: 'image',
+            image: {
+              ...media,
+              mimeType: 'image/jpeg',
+              sizes: {
+                md: { height: 683, mimeType: 'image/jpeg', url: '/api/media/file/charousse-md.jpg', width: 1024 },
+              },
+            },
+          },
+        ],
+        siteURL,
+      ),
+    )
+    expect(sizedJpegHtml).toContain('src="https://charousse.fr/api/media/file/charousse-md.jpg"')
+    expect(sizedJpegHtml).not.toContain('/cdn-cgi/image/')
+  })
 })

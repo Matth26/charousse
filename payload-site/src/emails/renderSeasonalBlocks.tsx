@@ -2,6 +2,7 @@ import { Button, Hr, Img, Link, Section, Text } from 'react-email'
 import React from 'react'
 
 import { EmailValidationError, toAbsoluteEmailURL } from '@/lib/email-url'
+import { cloudflareEmailImageURL } from '@/lib/image'
 import type { Media, SeasonalIssue } from '@/payload-types'
 
 import { renderLexicalEmail } from './renderLexicalEmail'
@@ -14,6 +15,7 @@ function isMedia(value: number | Media | null | undefined): value is Media {
 
 /** Inner width of the 600px email container; Outlook desktop uses the literal width/height attributes. */
 export const EMAIL_CONTENT_WIDTH = 544
+const EMAIL_IMAGE_MAX_WIDTH = EMAIL_CONTENT_WIDTH * 2
 
 function emailImage(media: Media, siteURL: URL) {
   const image = [media.sizes?.md, media.sizes?.lg, media.sizes?.sm].find((size) => size?.url) || media
@@ -22,10 +24,22 @@ function emailImage(media: Media, siteURL: URL) {
   const width = image.width ? Math.min(image.width, EMAIL_CONTENT_WIDTH) : undefined
   const height = width && image.height && image.width ? Math.round((image.height / image.width) * width) : undefined
 
+  const mimeType = image.mimeType || media.mimeType
+  const isWebp = mimeType === 'image/webp' || /\.webp(?:$|\?)/i.test(image.url)
+  const needsTransform =
+    process.env.NODE_ENV === 'production' &&
+    image.url.startsWith('/') &&
+    !image.url.startsWith('/cdn-cgi/image/') &&
+    (isWebp || !image.width || image.width > EMAIL_IMAGE_MAX_WIDTH)
+
+  const resolvedPath = needsTransform
+    ? cloudflareEmailImageURL(image.url, EMAIL_IMAGE_MAX_WIDTH, mimeType)
+    : image.url
+
   return {
     alt: media.alt || '',
     height,
-    src: toAbsoluteEmailURL(image.url, siteURL),
+    src: toAbsoluteEmailURL(resolvedPath, siteURL),
     width,
   }
 }

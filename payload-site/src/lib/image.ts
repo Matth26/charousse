@@ -17,6 +17,21 @@ export function cloudflareImageURL(url: string, width: number): string {
   return `/cdn-cgi/image/width=${width},fit=scale-down,format=auto,quality=82,onerror=redirect${source}`
 }
 
+/**
+ * URL Cloudflare Images pour les emails : redimensionne en 2x et force JPEG
+ * (sauf PNG) afin d'eviter le WebP non supporte par Outlook classique.
+ */
+export function cloudflareEmailImageURL(
+  url: string,
+  width: number,
+  mimeType?: string | null,
+): string {
+  const source = url.startsWith('/') ? url : `/${url}`
+  const isPng = mimeType === 'image/png' || (!mimeType && /\.png(?:$|\?)/i.test(source))
+  const format = isPng ? '' : 'format=jpeg,'
+  return `/cdn-cgi/image/width=${width},fit=scale-down,${format}quality=82,onerror=redirect${source}`
+}
+
 function cloudflareResponsiveImage(media: Media): ResponsiveImage {
   const originalWidth = media.width || undefined
   const widths = [
