@@ -2,7 +2,23 @@ import type { CollectionConfig, TextField, Validate } from 'payload'
 import { text } from 'payload/shared'
 
 import { pageBlocks } from '@/blocks/pages'
-import { slugify } from '@/lib/slug'
+import { isValidSlug, slugify } from '@/lib/slug'
+
+// Routes du site déjà prises : une page portant ce slug serait masquée ou masquerait la route.
+const RESERVED_SLUGS = new Set([
+  'calendrier',
+  'contact',
+  'adhesion',
+  'rubrique',
+  'mentions-legales',
+  'stages',
+  'admin',
+  'admin-preview',
+  'api',
+  'llms.txt',
+  'sitemap.xml',
+  'robots.txt',
+])
 
 const previewURL = (data: Record<string, unknown>) =>
   data.slug ? `/${encodeURIComponent(String(data.slug))}` : null
@@ -47,11 +63,14 @@ export const Pages: CollectionConfig = {
       required: true,
       unique: true,
       // Le formulaire valide avant d’exécuter le hook beforeValidate.
-      validate: ((value, options) =>
-        text(
-          value || (typeof options.data?.title === 'string' ? slugify(options.data.title) : ''),
-          options,
-        )) satisfies Validate<string, { title?: unknown }, unknown, TextField>,
+      validate: ((value, options) => {
+        const slug =
+          value || (typeof options.data?.title === 'string' ? slugify(options.data.title) : '')
+        const valid = text(slug, options)
+        if (valid !== true) return valid
+        if (!isValidSlug(slug)) return 'Utilisez uniquement des minuscules, chiffres et tirets.'
+        return RESERVED_SLUGS.has(slug) ? `« ${slug} » est déjà une adresse du site.` : true
+      }) satisfies Validate<string, { title?: unknown }, unknown, TextField>,
     },
     {
       name: 'blocks',

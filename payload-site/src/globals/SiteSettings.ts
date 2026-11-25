@@ -1,5 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
+import { validateSafeWebURL } from '@/lib/url'
+
 const socialTypeOptions = [
   { label: 'Instagram', value: 'Instagram' },
   { label: 'Facebook', value: 'Facebook' },
@@ -58,6 +60,7 @@ export const SiteSettings: GlobalConfig = {
           name: 'url',
           type: 'text',
           label: 'Lien',
+          validate: validateSafeWebURL,
         },
       ],
     },

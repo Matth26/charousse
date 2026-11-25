@@ -10,6 +10,26 @@ type LexicalNode = {
   text?: string
   type?: string
   url?: string
+  fields?: {
+    doc?: { relationTo?: string; value?: { slug?: string | null } | string | number | null } | null
+    linkType?: string
+    url?: string | null
+  }
+}
+
+const INTERNAL_PATHS: Record<string, (slug: string) => string> = {
+  pages: (slug) => `/${slug}`,
+  'seasonal-issues': (slug) => `/rubrique/${slug}`,
+  stages: (slug) => `/stages/${slug}`,
+}
+
+function linkTarget(node: LexicalNode) {
+  const doc = node.fields?.doc
+  if (node.fields?.linkType === 'internal' && doc?.relationTo && typeof doc.value === 'object' && doc.value?.slug) {
+    const toPath = INTERNAL_PATHS[doc.relationTo]
+    if (toPath) return toPath(doc.value.slug)
+  }
+  return node.fields?.url || node.url || ''
 }
 
 const paragraphStyle = {
@@ -58,11 +78,12 @@ function renderNode(node: LexicalNode, siteURL: URL, key: string): React.ReactNo
       }
       return <Tag style={style} key={key}>{renderChildren(node.children, siteURL, key)}</Tag>
     }
-    case 'link': {
+    case 'link':
+    case 'autolink': {
       const children = renderChildren(node.children, siteURL, key)
       try {
         return (
-          <a href={toAbsoluteEmailURL(node.url || '', siteURL)} key={key} style={{ color: '#a74928' }}>
+          <a href={toAbsoluteEmailURL(linkTarget(node), siteURL)} key={key} style={{ color: '#a74928' }}>
             {children}
           </a>
         )

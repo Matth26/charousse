@@ -2,7 +2,7 @@ import { render } from 'react-email'
 import React from 'react'
 
 import { SeasonalIssueEmail } from '@/emails/SeasonalIssueEmail'
-import { getPublicSiteURL, toAbsoluteEmailURL } from '@/lib/email-url'
+import { EmailValidationError, getPublicSiteURL, toAbsoluteEmailURL } from '@/lib/email-url'
 import type { SeasonalIssue } from '@/payload-types'
 
 import { getSeasonalEmailImage } from '../emails/renderSeasonalBlocks'
@@ -25,12 +25,19 @@ export async function renderSeasonalEmail(issue: SeasonalIssue): Promise<Rendere
     throw new SeasonalEmailRenderError('Renseignez un objet d’email avant la synchronisation Brevo.')
   }
 
-  const siteURL = getPublicSiteURL()
-  const publicIssueURL = toAbsoluteEmailURL(`/rubrique/${issue.slug}`, siteURL)
-  const hero = issue.heroImage ? getSeasonalEmailImage(issue.heroImage, siteURL) : null
-  const html = await render(
-    <SeasonalIssueEmail hero={hero} issue={issue} publicIssueURL={publicIssueURL} siteURL={siteURL} />,
-  )
+  let html: string
+  let publicIssueURL: string
+  try {
+    const siteURL = getPublicSiteURL()
+    publicIssueURL = toAbsoluteEmailURL(`/rubrique/${issue.slug}`, siteURL)
+    const hero = issue.heroImage ? getSeasonalEmailImage(issue.heroImage, siteURL) : null
+    html = await render(
+      <SeasonalIssueEmail hero={hero} issue={issue} publicIssueURL={publicIssueURL} siteURL={siteURL} />,
+    )
+  } catch (error) {
+    if (error instanceof EmailValidationError) throw new SeasonalEmailRenderError(error.message)
+    throw error
+  }
 
   if (!html.includes('{{ mirror }}') || !html.includes('{{ unsubscribe }}')) {
     throw new SeasonalEmailRenderError('Le modèle email doit conserver les liens miroir et de désinscription Brevo.')

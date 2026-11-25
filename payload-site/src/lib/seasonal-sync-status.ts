@@ -1,4 +1,5 @@
 import { getBrevoConfig } from '@/lib/brevo/client'
+import { LOCK_DURATION_MS } from '@/lib/brevo/lock'
 import { renderSeasonalEmail, getSeasonalEmailPreviewText } from '@/lib/render-seasonal-email'
 import { computeSeasonalEmailHash } from '@/lib/seasonal-email-hash'
 import type { SeasonalIssue } from '@/payload-types'
@@ -23,9 +24,17 @@ export async function getSeasonalIssueSyncStatus(issue: SeasonalIssue): Promise<
     syncedAt: issue.brevoSyncedAt || null,
   }
 
-  if (issue.brevoSyncState === 'syncing' || issue.brevoSyncState === 'error') {
-    return { ...base, state: issue.brevoSyncState }
+  if (issue.brevoSyncState === 'syncing') {
+    const lockedAt = issue.brevoSyncLockAt ? Date.parse(issue.brevoSyncLockAt) : NaN
+    if (Date.now() - lockedAt < LOCK_DURATION_MS) return { ...base, state: 'syncing' }
+    // The Worker died mid-sync (crash, timeout): the lock has expired, so let editors retry.
+    return {
+      ...base,
+      lastError: 'La synchronisation précédente a été interrompue. Vérifiez Brevo puis relancez la synchronisation.',
+      state: issue.brevoSyncedAt ? 'stale' : 'error',
+    }
   }
+  if (issue.brevoSyncState === 'error') return { ...base, state: 'error' }
   if (!campaignID) return { ...base, state: 'never' }
 
   const [rendered, config] = await Promise.all([renderSeasonalEmail(issue), Promise.resolve(getBrevoConfig())])

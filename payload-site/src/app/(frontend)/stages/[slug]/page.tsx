@@ -10,6 +10,7 @@ import { getMediaByFilename } from '@/lib/media'
 import { jsonLd, lexicalToText, pageMeta, stageJsonLd, stageSeo } from '@/lib/seo'
 import { PHOTOS, PHOTO_FILES } from '@/lib/site'
 import { getStageBySlug } from '@/lib/stages'
+import { safeHref } from '@/lib/url'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,6 +41,9 @@ export default async function StagePage({ params }: Props) {
   }
 
   const organizer = stage.organizer
+  const organizerWebsite = organizer?.website ? safeHref(organizer.website) : null
+  // Creneau libre ou fermeture de la maison : pas un evenement.
+  const isSlot = stage.kind === 'available' || stage.kind === 'closed'
 
   // Évite les répétitions entre le titre, le résumé et l'ouverture de la description.
   const summary = stage.summary?.trim() || ''
@@ -61,8 +65,8 @@ export default async function StagePage({ params }: Props) {
 
   return (
     <>
-      {/* Les « semaines disponibles » n ont pas d organisateur : ce ne sont pas des evenements. */}
-      {organizer ? (
+      {/* Creneaux libres et fermetures ne sont pas des evenements. */}
+      {organizer && !isSlot ? (
         <script
           dangerouslySetInnerHTML={{ __html: jsonLd(stageJsonLd(stage)) }}
           type="application/ld+json"
@@ -101,10 +105,19 @@ export default async function StagePage({ params }: Props) {
                     <figcaption>La maison</figcaption>
                   </figure>
                 ) : null}
-                <p>
-                  Charousse accueille ce stage dans son écrin de falaise, au coeur de la vallée de
-                  la Sye.
-                </p>
+                {stage.kind === 'closed' ? (
+                  <p>La maison est fermée pendant cette période.</p>
+                ) : stage.kind === 'available' ? (
+                  <p>
+                    Ces dates sont libres pour accueillir un stage.{' '}
+                    <Link href="/contact">Écrivez-nous</Link> pour les réserver.
+                  </p>
+                ) : (
+                  <p>
+                    Charousse accueille ce stage dans son écrin de falaise, au cœur de la vallée de
+                    la Sye.
+                  </p>
+                )}
                 <p>
                   Maison ouverte aux séjours et aux stages tout au long de l’année, dans un esprit
                   de silence, d’étude, de repos et de pratiques partagées.
@@ -124,11 +137,17 @@ export default async function StagePage({ params }: Props) {
                   <div>
                     <dt>Dates</dt>
                     <dd>
-                      {formatStageDateRange(
-                        stage.startDate,
-                        stage.endDate,
-                        stage.startTime,
-                        stage.endTime,
+                      {stage.startDate ? (
+                        <time dateTime={stage.startDate.slice(0, 10)}>
+                          {formatStageDateRange(
+                            stage.startDate,
+                            stage.endDate,
+                            stage.startTime,
+                            stage.endTime,
+                          )}
+                        </time>
+                      ) : (
+                        formatStageDateRange(null)
                       )}
                     </dd>
                   </div>
@@ -154,17 +173,17 @@ export default async function StagePage({ params }: Props) {
                   ) : null}
                 </dl>
 
-                {organizer?.email || organizer?.website ? (
+                {organizer?.email || organizerWebsite ? (
                   <div className="infos__contact">
                     {organizer?.email ? (
                       <a className="bouton" href={`mailto:${organizer.email}`}>
                         {organizer.name ? `Écrire à ${organizer.name}` : 'Envoyer un e-mail'}
                       </a>
                     ) : null}
-                    {organizer?.website ? (
+                    {organizerWebsite ? (
                       <a
                         className="infos__lien"
-                        href={organizer.website}
+                        href={organizerWebsite}
                         rel="noopener noreferrer"
                         target="_blank"
                       >

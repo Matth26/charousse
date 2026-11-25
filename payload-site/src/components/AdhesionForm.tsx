@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import React, { useActionState } from 'react'
+import React, { useActionState, useEffect, useRef, useState } from 'react'
 
 import { submitMembership } from '@/app/(frontend)/adhesion/actions'
 import { MIN_CARD_AMOUNT, SUGGESTED_AMOUNT } from '@/lib/membership-request'
@@ -35,10 +35,17 @@ export function Field({ error, label, name, required, ...input }: FieldProps) {
 
 export function AdhesionForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState(submitMembership, null)
+  const [paymentMethod, setPaymentMethod] = useState('card')
+  const doneRef = useRef<HTMLDivElement>(null)
+
+  // Le formulaire disparait : le focus suit le message au lieu de retomber sur <body>.
+  useEffect(() => {
+    if (state?.ok) doneRef.current?.focus()
+  }, [state])
 
   if (state?.ok) {
     return (
-      <div className="adhesion-form__merci" role="status">
+      <div className="adhesion-form__merci" ref={doneRef} role="status" tabIndex={-1}>
         <h3>Merci, votre demande d’adhésion est enregistrée.</h3>
         {state.paymentMethod === 'card' ? (
           <>
@@ -86,7 +93,12 @@ export function AdhesionForm({ email }: { email: string }) {
   // React vide le formulaire apres l action : on repart de la saisie renvoyee.
   const values = state && state.ok === false ? state.values : {}
   const field = (name: string) => ({ defaultValue: values[name], error: errors[name], name })
-  const checked = (name: string) => ({ defaultChecked: values[name] === 'on', name })
+  const checked = (name: string) => ({
+    'aria-describedby': errors[name] ? `${name}-erreur` : undefined,
+    'aria-invalid': Boolean(errors[name]),
+    defaultChecked: values[name] === 'on',
+    name,
+  })
 
   return (
     <form action={action} className="adhesion-form">
@@ -106,29 +118,40 @@ export function AdhesionForm({ email }: { email: string }) {
           defaultValue={values.amount ?? SUGGESTED_AMOUNT}
           inputMode="decimal"
           label="Montant de la cotisation (€)"
-          min={1}
+          min={paymentMethod === 'card' ? MIN_CARD_AMOUNT : 1}
           required
           step="0.01"
           type="number"
         />
         <label className="champ">
           <span>Mode de règlement</span>
-          <select defaultValue={values.paymentMethod ?? 'card'} name="paymentMethod" required>
+          <select
+            aria-describedby={errors.paymentMethod ? 'paymentMethod-erreur' : undefined}
+            aria-invalid={Boolean(errors.paymentMethod)}
+            defaultValue={values.paymentMethod ?? 'card'}
+            name="paymentMethod"
+            onChange={(event) => setPaymentMethod(event.target.value)}
+            required
+          >
             <option value="card">Carte bancaire (minimum {MIN_CARD_AMOUNT} €)</option>
             <option value="cheque">Chèque</option>
             <option value="cash">Espèces</option>
             <option value="transfer">Virement</option>
           </select>
-          {errors.paymentMethod && <small className="champ__erreur">{errors.paymentMethod}</small>}
+          {errors.paymentMethod && (
+            <small className="champ__erreur" id="paymentMethod-erreur">
+              {errors.paymentMethod}
+            </small>
+          )}
         </label>
       </div>
 
       {/* Champ piege pour les robots, invisible et hors tabulation. */}
       <input
         aria-hidden="true"
-        autoComplete="off"
+        autoComplete="new-password"
         className="adhesion-form__piege"
-        name="website"
+        name="companyFax"
         tabIndex={-1}
         type="text"
       />
@@ -141,7 +164,11 @@ export function AdhesionForm({ email }: { email: string }) {
           cotisation due pour l’année en cours.
         </span>
       </label>
-      {errors.statutes && <small className="champ__erreur">{errors.statutes}</small>}
+      {errors.statutes && (
+        <small className="champ__erreur" id="statutes-erreur">
+          {errors.statutes}
+        </small>
+      )}
 
       <label className="case">
         <input {...checked('privacy')} required type="checkbox" />
@@ -157,7 +184,11 @@ export function AdhesionForm({ email }: { email: string }) {
           d’opposition en contactant l’association.
         </span>
       </label>
-      {errors.privacy && <small className="champ__erreur">{errors.privacy}</small>}
+      {errors.privacy && (
+        <small className="champ__erreur" id="privacy-erreur">
+          {errors.privacy}
+        </small>
+      )}
 
       <label className="case">
         <input {...checked('newsletter')} type="checkbox" />

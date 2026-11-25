@@ -72,6 +72,8 @@ export default async function Dashboard({ payload, user }: ServerProps) {
       payload.find({
         collection: 'seasonal-issues',
         depth: 0,
+        // Derniere version enregistree, brouillon compris, comme dans l editeur.
+        draft: true,
         limit: 10,
         overrideAccess: false,
         sort: '-updatedAt',
@@ -146,6 +148,7 @@ export default async function Dashboard({ payload, user }: ServerProps) {
                   <span className="admin-home__muted">
                     {formatStageDateRange(stage.startDate, stage.endDate)}
                     {stage.status === 'draft' ? ' · Brouillon' : null}
+                    {stage.status === 'full' ? ' · Complet' : null}
                   </span>
                 </li>
               ))}

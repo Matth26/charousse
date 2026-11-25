@@ -1,7 +1,10 @@
 import type { CollectionConfig } from 'payload'
-import { select } from 'payload/shared'
+import { date, select, text } from 'payload/shared'
 
 import { formatTime } from '@/lib/dates'
+import { isValidSlug, slugify } from '@/lib/slug'
+
+import { authenticated } from './access'
 
 // Heure de Paris, au quart d heure, de 6h a 23h45.
 const timeOptions = Array.from({ length: 72 }, (_, index) => {
@@ -25,7 +28,11 @@ const statusOptions = [
 export const Stages: CollectionConfig = {
   slug: 'stages',
   access: {
-    read: () => true,
+    create: authenticated,
+    delete: authenticated,
+    // Brouillons, annulés et archivés restent invisibles via /api/stages et GraphQL.
+    read: ({ req }) => (req.user ? true : { status: { in: ['published', 'full'] } }),
+    update: authenticated,
   },
   admin: {
     defaultColumns: ['title', 'startDate', 'endDate', 'status'],
@@ -35,6 +42,14 @@ export const Stages: CollectionConfig = {
     useAsTitle: 'title',
   },
   defaultSort: '-startDate',
+  hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (data?.title && !data.slug) data.slug = slugify(String(data.title))
+        return data
+      },
+    ],
+  },
   labels: { plural: 'Stages', singular: 'Stage' },
   fields: [
     {
@@ -54,6 +69,14 @@ export const Stages: CollectionConfig = {
       label: 'Slug',
       required: true,
       unique: true,
+      validate: (value: Parameters<typeof text>[0], args: Parameters<typeof text>[1]) => {
+        // Le formulaire valide avant le hook beforeValidate : un slug vide sera dérivé du titre.
+        const title = (args.data as { title?: unknown } | undefined)?.title
+        const slug = value || (typeof title === 'string' ? slugify(title) : '')
+        const valid = text(slug, args)
+        if (valid !== true) return valid
+        return isValidSlug(slug) ? true : 'Utilisez uniquement des minuscules, chiffres et tirets.'
+      },
     },
     {
       name: 'status',
@@ -137,6 +160,16 @@ export const Stages: CollectionConfig = {
                     width: '50%',
                   },
                   label: 'Date de fin',
+                  validate: (value: Parameters<typeof date>[0], args: Parameters<typeof date>[1]) => {
+                    const valid = date(value, args)
+                    if (valid !== true) return valid
+                    const startDate = (args.siblingData as { startDate?: string | null }).startDate
+                    // Comparaison sur AAAA-MM-JJ pour que le fuseau horaire ne décale pas le jour.
+                    const day = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10)
+                    return !value || !startDate || day(value) >= day(startDate)
+                      ? true
+                      : 'La date de fin doit suivre la date de début.'
+                  },
                 },
               ],
             },

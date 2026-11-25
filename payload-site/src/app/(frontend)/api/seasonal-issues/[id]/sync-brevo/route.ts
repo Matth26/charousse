@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 
-import { BrevoSyncConflictError, syncSeasonalIssueToBrevo } from '@/lib/brevo/sync'
+import { BrevoSyncConflictError, BrevoSyncError, syncSeasonalIssueToBrevo } from '@/lib/brevo/sync'
 import { getAuthenticatedPayloadUser } from '@/lib/payload-auth'
 import { isSeasonalIssueNotFound } from '@/lib/seasonal-issues'
 
@@ -16,6 +16,12 @@ function json(data: unknown, init?: ResponseInit) {
 }
 
 export async function POST(request: Request, { params }: Context) {
+  // CSRF defense-in-depth on top of Payload's SameSite cookie.
+  const origin = request.headers.get('origin')
+  if (origin && origin !== new URL(request.url).origin) {
+    return json({ error: 'Origine de la requête refusée.' }, { status: 403 })
+  }
+
   const user = await getAuthenticatedPayloadUser(request.headers)
   if (!user) return json({ error: 'Authentification requise.' }, { status: 401 })
 
@@ -30,7 +36,7 @@ export async function POST(request: Request, { params }: Context) {
   } catch (error) {
     if (isSeasonalIssueNotFound(error)) return json({ error: 'Rubrique introuvable.' }, { status: 404 })
     const status = error instanceof BrevoSyncConflictError ? 409 : 422
-    const message = error instanceof BrevoSyncConflictError
+    const message = error instanceof BrevoSyncConflictError || error instanceof BrevoSyncError
       ? error.message
       : error instanceof Error && /^(La variable BREVO_|BREVO_API_BASE_URL)/.test(error.message)
         ? error.message

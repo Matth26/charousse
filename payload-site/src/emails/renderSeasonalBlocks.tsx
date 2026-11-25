@@ -1,7 +1,7 @@
-import { Button, Hr, Img, Section, Text } from 'react-email'
+import { Button, Hr, Img, Link, Section, Text } from 'react-email'
 import React from 'react'
 
-import { toAbsoluteEmailURL } from '@/lib/email-url'
+import { EmailValidationError, toAbsoluteEmailURL } from '@/lib/email-url'
 import type { Media, SeasonalIssue } from '@/payload-types'
 
 import { renderLexicalEmail } from './renderLexicalEmail'
@@ -12,20 +12,26 @@ function isMedia(value: number | Media | null | undefined): value is Media {
   return typeof value === 'object' && value !== null && Boolean(value.url)
 }
 
+/** Inner width of the 600px email container; Outlook desktop uses the literal width/height attributes. */
+export const EMAIL_CONTENT_WIDTH = 544
+
 function emailImage(media: Media, siteURL: URL) {
-  const image = media.sizes?.lg || media.sizes?.md || media.sizes?.sm || media
-  if (!image.url) throw new Error('Une image de la rubrique ne possède pas d’URL publique.')
+  const image = [media.sizes?.md, media.sizes?.lg, media.sizes?.sm].find((size) => size?.url) || media
+  if (!image.url) throw new EmailValidationError('Une image de la rubrique ne possède pas d’URL publique.')
+
+  const width = image.width ? Math.min(image.width, EMAIL_CONTENT_WIDTH) : undefined
+  const height = width && image.height && image.width ? Math.round((image.height / image.width) * width) : undefined
 
   return {
     alt: media.alt || '',
-    height: image.height || undefined,
+    height,
     src: toAbsoluteEmailURL(image.url, siteURL),
-    width: image.width || undefined,
+    width,
   }
 }
 
 export function getSeasonalEmailImage(media: number | Media, siteURL: URL) {
-  if (!isMedia(media)) throw new Error('Les médias doivent être chargés avant le rendu de l’email.')
+  if (!isMedia(media)) throw new EmailValidationError('Les médias doivent être chargés avant le rendu de l’email.')
   return emailImage(media, siteURL)
 }
 
@@ -39,26 +45,25 @@ export function renderSeasonalBlocks(blocks: SeasonalIssue['blocks'], siteURL: U
 
     if (block.blockType === 'image') {
       const image = getSeasonalEmailImage(block.image, siteURL)
-      const content = (
-        <>
-          <Img
-            alt={image.alt}
-            height={image.height}
-            src={image.src}
-            style={{ borderRadius: '4px', display: 'block', height: 'auto', margin: '22px 0 0', width: '100%' }}
-            width={image.width}
-          />
-          {block.caption ? (
+      const caption = block.caption || (typeof block.image === 'object' ? block.image.caption : null)
+      const img = (
+        <Img
+          alt={image.alt}
+          height={image.height}
+          src={image.src}
+          style={{ borderRadius: '4px', display: 'block', height: 'auto', margin: '22px 0 0', width: '100%' }}
+          width={image.width}
+        />
+      )
+      return (
+        <Section key={key}>
+          {block.link ? <Link href={toAbsoluteEmailURL(block.link, siteURL)}>{img}</Link> : img}
+          {caption ? (
             <Text style={{ color: '#6d665f', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', margin: '7px 0 0' }}>
-              {block.caption}
+              {caption}
             </Text>
           ) : null}
-        </>
-      )
-      return block.link ? (
-        <a href={toAbsoluteEmailURL(block.link, siteURL)} key={key}>{content}</a>
-      ) : (
-        <Section key={key}>{content}</Section>
+        </Section>
       )
     }
 

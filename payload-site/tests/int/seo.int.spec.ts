@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { formatStageDateRange, formatStageHours } from '../../src/lib/dates'
-import { excerpt, jsonLd, pageSeo, stageDates, stageJsonLd, stageSeo } from '../../src/lib/seo'
+import {
+  excerpt,
+  jsonLd,
+  pageMeta,
+  pageSeo,
+  PLACE_ID,
+  seasonalIssueJsonLd,
+  SITE_TITLE,
+  stageDates,
+  stageJsonLd,
+  stageSeo,
+} from '../../src/lib/seo'
 
 const lexical = (text: string) => ({
   root: { children: [{ children: [{ text, type: 'text' }], type: 'paragraph' }], type: 'root' },
@@ -82,6 +93,67 @@ describe('seo', () => {
     })
     expect(pageSeo('vide', 'Vide', [{ blockType: 'textSection', content: lexical('Court.') }]).description).toBeUndefined()
     expect(pageSeo('plan', 'Plan d\'accès').title).toBe('Plan d’accès')
+  })
+
+  it('gives the home page a full og:title and the 1200×630 default image', () => {
+    const meta = pageMeta({ path: '/' })
+    expect(meta.title).toBeUndefined()
+    expect(meta.openGraph).toMatchObject({
+      images: [{ height: 630, url: '/dessins/og-charousse.jpg', width: 1200 }],
+      title: SITE_TITLE,
+    })
+    expect(meta.twitter).toMatchObject({ title: SITE_TITLE })
+    expect(pageMeta({ title: 'Tarifs' }).openGraph).toMatchObject({ title: 'Tarifs' })
+  })
+
+  it('reads descriptions from intro and textImage blocks', () => {
+    const long = 'Une maison sous la falaise, ouverte aux séjours et aux stages toute l’année.'
+    expect(pageSeo('autre', 'Autre', [{ blockType: 'intro', text: long }]).description).toBe(long)
+    expect(
+      pageSeo('autre', 'Autre', [{ blockType: 'textImage', content: lexical(long), heading: 'La maison' }])
+        .description,
+    ).toBe(`La maison. ${long}`)
+  })
+
+  it('references the lodging and adds an offer to the Event', () => {
+    const event = stageJsonLd({ ...stage, price: 320, status: 'published' })
+    expect(event.location).toEqual({ '@id': PLACE_ID })
+    expect(event.offers).toEqual({
+      '@type': 'Offer',
+      availability: 'https://schema.org/InStock',
+      price: 320,
+      priceCurrency: 'EUR',
+      url: 'https://charousse.fr/stages/yoga-2027-08-01',
+    })
+    const full = stageJsonLd({ ...stage, status: 'full' }).offers
+    expect(full).toMatchObject({ availability: 'https://schema.org/SoldOut' })
+    expect(full).not.toHaveProperty('price')
+  })
+
+  it('describes a seasonal issue as a BlogPosting', () => {
+    const issue = {
+      createdAt: '2026-03-01T00:00:00.000Z',
+      excerpt: 'Les nouvelles du printemps.',
+      id: 1,
+      publicationDate: '2026-03-20T00:00:00.000Z',
+      season: 'printemps',
+      slug: 'printemps-2026',
+      title: 'Printemps 2026',
+      updatedAt: '2026-04-02T00:00:00.000Z',
+      year: 2026,
+    } as const
+    expect(seasonalIssueJsonLd(issue)).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      author: { '@id': 'https://charousse.fr/#association' },
+      dateModified: '2026-04-02T00:00:00.000Z',
+      datePublished: '2026-03-20T00:00:00.000Z',
+      headline: 'Printemps 2026',
+      image: 'https://charousse.fr/dessins/og-charousse.jpg',
+      inLanguage: 'fr',
+      publisher: { '@id': 'https://charousse.fr/#association' },
+      url: 'https://charousse.fr/rubrique/printemps-2026',
+    })
   })
 
   it('cannot close its script tag', () => {

@@ -128,8 +128,8 @@ export function formatStageDateRange(
 
 /** '17:00' -> '17h', '19:30' -> '19h30'. */
 export function formatTime(value?: string | null) {
-  if (!value) return ''
-  const [hours, minutes] = value.split(':')
+  if (!value || !/^\d{1,2}:\d{2}$/.test(value.trim())) return ''
+  const [hours, minutes] = value.trim().split(':')
   return `${Number(hours)}h${minutes === '00' ? '' : minutes}`
 }
 
@@ -152,4 +152,15 @@ export function formatStageHours({ endDate, endTime, startDate, startTime }: Sta
   if (from && to) return `de ${from} à ${to}`
   if (from) return `à ${from}`
   return to ? `jusqu’à ${to}` : ''
+}
+
+/** Current date 'YYYY-MM-DD' in Europe/Paris timezone. */
+export function parisTodayISO(now: Date = new Date()): string {
+  // en-CA formate en YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(now)
+}
+
+/** First day of current month 'YYYY-MM-01' in Europe/Paris timezone. */
+export function parisMonthStartISO(now: Date = new Date()): string {
+  return `${parisTodayISO(now).slice(0, 7)}-01`
 }

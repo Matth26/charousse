@@ -1,16 +1,22 @@
 'use client'
 
-import React, { useActionState, useId } from 'react'
+import React, { useActionState, useEffect, useId, useRef } from 'react'
 
 import { subscribeNewsletter } from '@/app/(frontend)/actions'
 
 export function NewsletterForm() {
   const [state, action, pending] = useActionState(subscribeNewsletter, null)
   const id = useId()
+  const doneRef = useRef<HTMLParagraphElement>(null)
+
+  // Le formulaire disparait : le focus suit le message au lieu de retomber sur <body>.
+  useEffect(() => {
+    if (state?.ok) doneRef.current?.focus()
+  }, [state])
 
   if (state?.ok) {
     return (
-      <p className="infolettre__merci" role="status">
+      <p className="infolettre__merci" ref={doneRef} role="status" tabIndex={-1}>
         Merci. Un courriel vient de vous être envoyé pour confirmer votre inscription.
       </p>
     )
@@ -41,9 +47,9 @@ export function NewsletterForm() {
       {/* Champ piege pour les robots, invisible et hors tabulation. */}
       <input
         aria-hidden="true"
-        autoComplete="off"
+        autoComplete="new-password"
         className="adhesion-form__piege"
-        name="website"
+        name="companyFax"
         tabIndex={-1}
         type="text"
       />

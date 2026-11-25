@@ -3,6 +3,9 @@ import React from 'react'
 import { pageMeta } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
+// Les reglages du site (courriel, reseaux) sont relus a chaque requete.
+export const dynamic = 'force-dynamic'
+
 export const metadata = pageMeta({
   description: 'Mentions légales du site de l’association Charousse Terre d’Avenir.',
   path: '/mentions-legales',
@@ -50,9 +53,9 @@ export default async function MentionsLegalesPage() {
 
           <h2>Données personnelles</h2>
           <p>
-            Les informations saisies dans le formulaire d’adhésion (nom, prénom, date de naissance,
-            adresse, téléphone, courriel, montant et mode de règlement) sont enregistrées par
-            l’association Charousse Terre d’Avenir uniquement dans le cadre de la gestion des
+            Les informations saisies dans le formulaire d’adhésion en ligne (prénom, nom, adresse
+            postale, courriel, montant et mode de règlement, choix de recevoir ou non la newsletter),
+            comme celles portées sur la fiche papier, sont enregistrées par l’association Charousse Terre d’Avenir uniquement dans le cadre de la gestion des
             adhésions et de la vie de l’association. Seules les personnes qui gèrent les adhésions y
             ont accès. Ces données ne sont ni vendues ni utilisées à des fins commerciales.
           </p>

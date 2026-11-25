@@ -7,6 +7,22 @@
 }
 
 @font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-700.woff2') format('woff2');
+}
+
+@font-face {
   font-family: 'Cormorant Garamond';
   font-style: normal;
   font-weight: 500;
@@ -29,12 +45,12 @@
 html[data-theme='light'] {
   @include ramp(#f5f1e8, #2a2823);
   --theme-input-bg: #fbf9f3;
-  --theme-success-500: #a34a2e;
+  --theme-success-500: #3f7a53;
 }
 
 html[data-theme='dark'] {
   @include ramp(#1f1d19, #f5f1e8);
-  --theme-success-500: #b5604a;
+  --theme-success-500: #5fa376;
 }
 
 ::selection {

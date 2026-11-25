@@ -5,7 +5,7 @@ export const INSTAGRAM_URL = 'https://www.instagram.com/charousse_/'
 
 // Reglement des adhesions par cheque ou virement.
 export const ASSOCIATION = {
-  address: '106 chemin du Savelat, 26400 Gigors et Lozeron',
+  address: '106 chemin du Savelat, 26400 Gigors-et-Lozeron',
   bic: 'CMCIFR2A',
   iban: 'FR76 1027 8089 3100 0210 6630 149',
   name: 'Charousse Terre d’Avenir',
@@ -50,7 +50,7 @@ export const FOOTER_NAV = [
   { href: '/presentation', label: 'Présentation' },
   { href: '/tarifs', label: 'Tarifs' },
   { href: '/vallee', label: 'Vallée' },
-  { href: '/plan', label: "Plan d'accès" },
+  { href: '/plan', label: 'Plan d’accès' },
   { href: '/liens', label: 'Liens' },
   { href: '/mentions-legales', label: 'Mentions légales' },
 ]

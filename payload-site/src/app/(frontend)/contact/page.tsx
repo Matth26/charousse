@@ -6,6 +6,9 @@ import { SocialLabel } from '@/components/SocialLabel'
 import { pageMeta } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
+// Les reglages du site (courriel, reseaux) sont relus a chaque requete.
+export const dynamic = 'force-dynamic'
+
 export const metadata = pageMeta({
   description:
     'Écrire à Charousse pour un séjour individuel, un groupe ou un stage dans la vallée de la Sye (Vercors, Drôme).',

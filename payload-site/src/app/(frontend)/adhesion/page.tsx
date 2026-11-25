@@ -4,6 +4,9 @@ import { AdhesionForm } from '@/components/AdhesionForm'
 import { pageMeta } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
+// Les reglages du site (courriel, reseaux) sont relus a chaque requete.
+export const dynamic = 'force-dynamic'
+
 export const metadata = pageMeta({
   description:
     'Adhérer à l’association Charousse Terre d’Avenir : adhésion à prix libre (10 € conseillés par an), en ligne ou sur papier, pour soutenir la vie du lieu.',
@@ -27,7 +30,8 @@ export default async function AdhesionPage() {
         <figure className="adhesion__carte">
           <img
             alt="Carte d’adhérent de Charousse Terre d’Avenir : aquarelle de la maison sous la falaise"
-            height={776}
+            fetchPriority="high"
+            height={777}
             src="/dessins/carte-adhesion.webp"
             width={1200}
           />

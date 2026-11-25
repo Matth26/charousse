@@ -4,4 +4,10 @@ import config from '@payload-config'
 import '@payloadcms/next/css'
 import { GRAPHQL_PLAYGROUND_GET } from '@payloadcms/next/routes'
 
-export const GET = GRAPHQL_PLAYGROUND_GET(config)
+const playground = GRAPHQL_PLAYGROUND_GET(config)
+
+// Pas de playground GraphQL en production.
+export const GET: typeof playground = (...args) =>
+  process.env.NODE_ENV === 'production'
+    ? Promise.resolve(new Response('Not Found', { status: 404 }))
+    : playground(...args)

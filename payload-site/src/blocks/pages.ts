@@ -1,4 +1,13 @@
-import type { Block } from 'payload'
+import type { Block, TextField, Validate } from 'payload'
+import { text } from 'payload/shared'
+
+import { validateSafeWebURL } from '@/lib/url'
+
+// Un validate personnalise remplace celui de Payload : on garde `text` pour required.
+const safeURL = ((value, options) => {
+  const valid = text(value, options)
+  return valid === true ? validateSafeWebURL(value) : valid
+}) satisfies Validate<string, unknown, unknown, TextField>
 
 const textSection: Block = {
   slug: 'textSection',
@@ -67,6 +76,7 @@ const textImage: Block = {
         {
           name: 'url',
           type: 'text',
+          validate: safeURL,
           admin: { description: 'Une page du site (/calendrier) ou une adresse complète.' },
           label: 'Adresse',
           required: true,
@@ -268,6 +278,7 @@ const accordion: Block = {
         {
           name: 'linkUrl',
           type: 'text',
+          validate: safeURL,
           label: 'Adresse du lien',
         },
       ],
@@ -299,6 +310,7 @@ const pageCta: Block = {
     {
       name: 'primaryUrl',
       type: 'text',
+      validate: safeURL,
       label: 'Lien principal',
       required: true,
     },
@@ -310,6 +322,7 @@ const pageCta: Block = {
     {
       name: 'secondaryUrl',
       type: 'text',
+      validate: safeURL,
       label: 'Lien secondaire',
     },
   ],
@@ -334,12 +347,14 @@ const accessGuide: Block = {
     {
       name: 'wazeUrl',
       type: 'text',
+      validate: safeURL,
       label: 'Lien Waze',
       required: true,
     },
     {
       name: 'googleMapsUrl',
       type: 'text',
+      validate: safeURL,
       label: 'Lien Google Maps',
       required: true,
     },
@@ -409,6 +424,7 @@ const accessGuide: Block = {
         {
           name: 'linkUrl',
           type: 'text',
+          validate: safeURL,
           label: 'Adresse du lien',
         },
       ],

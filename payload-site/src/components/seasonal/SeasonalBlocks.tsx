@@ -1,7 +1,9 @@
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import React from 'react'
 
+import { CmsLink } from '@/components/PageBlocks'
 import { responsiveImage } from '@/lib/image'
+import { safeHref } from '@/lib/url'
 import type { Media, SeasonalIssue } from '@/payload-types'
 
 type Block = NonNullable<SeasonalIssue['blocks']>[number]
@@ -46,10 +48,10 @@ export function SeasonalBlocks({ blocks }: { blocks: SeasonalIssue['blocks'] }) 
             </figure>
           )
 
-          return block.link ? (
-            <a className="seasonal-block__image-link" href={block.link} key={key}>
+          return block.link && safeHref(block.link) ? (
+            <CmsLink className="seasonal-block__image-link" href={block.link} key={key}>
               {figure}
-            </a>
+            </CmsLink>
           ) : (
             React.cloneElement(figure, { key })
           )
@@ -67,12 +69,12 @@ export function SeasonalBlocks({ blocks }: { blocks: SeasonalIssue['blocks'] }) 
         if (block.blockType === 'callToAction') {
           return (
             <p className="seasonal-block seasonal-block--cta" key={key}>
-              <a
+              <CmsLink
                 className={block.variant === 'secondary' ? 'bouton bouton--secondaire' : 'bouton'}
                 href={block.url}
               >
                 {block.label}
-              </a>
+              </CmsLink>
             </p>
           )
         }

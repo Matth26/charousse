@@ -70,13 +70,19 @@ export const optimizeMediaUpload: CollectionBeforeOperationHook<'media'> = async
 
   try {
     const { env } = await getCloudflareContext({ async: true })
+    if (!env?.IMAGES) {
+      throw new APIError(
+        "L'optimisation des images n'est pas configurée sur ce serveur (binding IMAGES absent).",
+        500,
+      )
+    }
     req.file = await optimizeFileWithCloudflare(req.file, env.IMAGES)
     return args
   } catch (error) {
     if (error instanceof APIError) throw error
     req.payload.logger.error({ err: error }, "Échec de l'optimisation Cloudflare Images")
     throw new APIError(
-      "Cette image n'a pas pu être optimisée. Réessaie avec un autre fichier.",
+      "Cette image n'a pas pu être optimisée. Réessayez avec un autre fichier.",
       422,
     )
   }

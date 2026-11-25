@@ -3,15 +3,25 @@ import { getPayload } from 'payload'
 
 import type { Media } from '@/payload-types'
 
-/** Recupere un media importe par son nom de fichier (pour les photos editoriales de la home). */
-export async function getMediaByFilename(filename: string): Promise<Media | null> {
+/** Recupere des medias importes par nom de fichier, en une requete (photos editoriales). */
+export async function getMediaByFilenames(filenames: string[]): Promise<Record<string, Media | null>> {
+  const map: Record<string, Media | null> = Object.fromEntries(
+    filenames.map((name): [string, null] => [name, null]),
+  )
+  if (!filenames.length) return map
+
   const payload = await getPayload({ config: configPromise })
   const result = await payload.find({
     collection: 'media' as never,
     depth: 0,
-    limit: 1,
+    limit: filenames.length,
     pagination: false,
-    where: { filename: { equals: filename } },
+    where: { filename: { in: filenames } },
   })
-  return (result.docs[0] as Media) || null
+  for (const doc of result.docs as Media[]) if (doc.filename) map[doc.filename] = doc
+  return map
+}
+
+export async function getMediaByFilename(filename: string): Promise<Media | null> {
+  return (await getMediaByFilenames([filename]))[filename]
 }

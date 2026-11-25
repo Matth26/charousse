@@ -8,6 +8,8 @@ export async function submitContact(
   _previous: ContactResult | null,
   form: FormData,
 ): Promise<ContactResult> {
+  // Champ piege (companyFax, ou website dans les pages en cache) : reponse normale, rien n est envoye.
+  if (['companyFax', 'website'].some((key) => String(form.get(key) ?? '').trim())) return { ok: true }
   try {
     const { email } = await getSiteSettings()
     return await sendContactMessage(form, email, sendBrevoEmail)
@@ -19,7 +21,7 @@ export async function submitContact(
       if (typeof value === 'string') values[key] = value.slice(0, 5000)
     })
     return {
-      errors: { form: 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous directement à l’adresse ci-dessous.' },
+      errors: { form: 'L’envoi n’a pas abouti. Réessayez, ou écrivez-nous directement à l’adresse ci-dessus.' },
       ok: false,
       values,
     }

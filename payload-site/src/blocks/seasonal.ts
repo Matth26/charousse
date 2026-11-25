@@ -11,18 +11,22 @@ import {
 } from '@payloadcms/richtext-lexical'
 import type { Block } from 'payload'
 
-function isSafeEditorialURL(value: string | null | undefined): true | string {
-  if (!value) return true
+import { isSafeMailto } from '@/lib/email-url'
 
-  if (value.startsWith('/') && !value.startsWith('//')) return true
+function isSafeEditorialURL(value: string | null | undefined): true | string {
+  const trimmed = value?.trim()
+  if (!trimmed) return true
+
+  const message = 'Utilisez une URL https:// ou http://, une adresse mailto:, ou un chemin commençant par /.'
+  if (trimmed.startsWith('//') || trimmed.startsWith('/\\')) return message
+  if (trimmed.startsWith('/')) return true
+  if (/^mailto:/i.test(trimmed)) return isSafeMailto(trimmed) ? true : message
 
   try {
-    const url = new URL(value)
-    return ['http:', 'https:'].includes(url.protocol)
-      ? true
-      : 'Utilise une URL https:// ou http://, ou un chemin commençant par /.'
+    const url = new URL(trimmed)
+    return ['http:', 'https:'].includes(url.protocol) ? true : message
   } catch {
-    return 'Utilise une URL https:// ou http://, ou un chemin commençant par /.'
+    return message
   }
 }
 

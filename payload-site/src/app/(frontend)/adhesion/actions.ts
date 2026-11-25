@@ -4,7 +4,11 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
 import { requestBrevoNewsletterOptin } from '@/lib/brevo/client'
-import { createMembershipRequest, type MembershipRequestResult } from '@/lib/membership-request'
+import {
+  createMembershipRequest,
+  isHoneypotFilled,
+  type MembershipRequestResult,
+} from '@/lib/membership-request'
 
 export async function submitMembership(
   _previous: MembershipRequestResult | null,
@@ -15,7 +19,7 @@ export async function submitMembership(
     const result = await createMembershipRequest(payload, form)
     // Case newsletter : meme double opt-in que le formulaire du pied de page. Un echec Brevo
     // ne doit pas faire echouer l adhesion.
-    if (result.ok && form.get('newsletter') === 'on' && !form.get('website')) {
+    if (result.ok && form.get('newsletter') === 'on' && !isHoneypotFilled(form)) {
       await requestBrevoNewsletterOptin(String(form.get('email')).trim().toLowerCase()).catch(
         (error) => payload.logger.error({ msg: 'newsletter optin failed', name: error?.name }),
       )
@@ -24,13 +28,15 @@ export async function submitMembership(
   } catch (error) {
     // Ne jamais journaliser les coordonnees saisies.
     payload.logger.error({ msg: 'membership request failed', name: (error as Error)?.name })
+    // Memes bornes que les erreurs de saisie de createMembershipRequest.
+    const values: Record<string, string> = {}
+    form.forEach((value, key) => {
+      if (typeof value === 'string') values[key] = value.slice(0, 300)
+    })
     return {
       errors: { form: 'L’enregistrement n’a pas abouti. Réessayez ou écrivez-nous.' },
       ok: false,
-      values: Object.fromEntries([...form].filter(([, v]) => typeof v === 'string')) as Record<
-        string,
-        string
-      >,
+      values,
     }
   }
 }

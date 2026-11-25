@@ -12,6 +12,10 @@ export type MembershipRequestResult =
   // values : la saisie est renvoyee pour que le formulaire ne se vide pas en cas d erreur.
   | { errors: MembershipRequestErrors; ok: false; values: Record<string, string> }
 
+// companyFax : nom actuel du champ piege ; website : ancien nom, encore envoye par des pages en cache.
+export const isHoneypotFilled = (form: FormData) =>
+  ['companyFax', 'website'].some((key) => String(form.get(key) ?? '').trim() !== '')
+
 const text = (form: FormData, key: string, max = 200) =>
   String(form.get(key) ?? '')
     .trim()
@@ -68,7 +72,7 @@ export async function createMembershipRequest(
   }
 
   // Champ piege invisible : un robot qui le remplit recoit une reponse normale, sans rien creer.
-  if (text(form, 'website')) return { ok: true, paymentMethod }
+  if (isHoneypotFilled(form)) return { ok: true, paymentMethod }
 
   const season = currentSeason()
 
@@ -100,13 +104,15 @@ export async function createMembershipRequest(
       },
     }))
 
-  const already = await payload.find({
-    collection: 'memberships',
-    depth: 0,
-    limit: 1,
-    where: { and: [{ member: { equals: member.id } }, { season: { equals: season } }] },
-  })
-  if (already.totalDocs === 0) {
+  const findSeasonMembership = () =>
+    payload.find({
+      collection: 'memberships',
+      depth: 0,
+      limit: 1,
+      where: { and: [{ member: { equals: member.id } }, { season: { equals: season } }] },
+    })
+  if ((await findSeasonMembership()).totalDocs > 0) return { ok: true, paymentMethod }
+  try {
     await payload.create({
       collection: 'memberships',
       data: {
@@ -120,6 +126,11 @@ export async function createMembershipRequest(
         status: 'active',
       },
     })
+  } catch (error) {
+    // Double envoi simultane : l autre requete a cree l adhesion entre-temps (index unique
+    // membre + saison, ou hook Memberships). Meme reponse qu un renouvellement deja enregistre.
+    if ((await findSeasonMembership()).totalDocs > 0) return { ok: true, paymentMethod }
+    throw error
   }
 
   return { ok: true, paymentMethod }

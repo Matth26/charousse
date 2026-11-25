@@ -3,7 +3,7 @@ import React from 'react'
 
 import { compactRangeTokens, formatStageHours, parseStageDate } from '@/lib/dates'
 import { responsiveImage } from '@/lib/image'
-import { getMediaByFilename } from '@/lib/media'
+import { getMediaByFilenames } from '@/lib/media'
 import { pageMeta } from '@/lib/seo'
 import { PHOTOS, PHOTO_FILES } from '@/lib/site'
 import { getPublicStages } from '@/lib/stages'
@@ -13,16 +13,14 @@ export const dynamic = 'force-dynamic'
 export const metadata = pageMeta({ path: '/' })
 
 export default async function HomePage() {
-  const [stages, maison, jardin, vallee] = await Promise.all([
+  const [stages, media] = await Promise.all([
     getPublicStages(4),
-    getMediaByFilename(PHOTO_FILES.maison),
-    getMediaByFilename(PHOTO_FILES.jardin),
-    getMediaByFilename(PHOTO_FILES.vallee),
+    getMediaByFilenames([PHOTO_FILES.maison, PHOTO_FILES.jardin, PHOTO_FILES.vallee]),
   ])
 
-  const maisonImg = responsiveImage(maison, PHOTOS.maison)!
-  const jardinImg = responsiveImage(jardin, PHOTOS.jardin)!
-  const valleeImg = responsiveImage(vallee, PHOTOS.vallee)!
+  const maisonImg = responsiveImage(media[PHOTO_FILES.maison], PHOTOS.maison)!
+  const jardinImg = responsiveImage(media[PHOTO_FILES.jardin], PHOTOS.jardin)!
+  const valleeImg = responsiveImage(media[PHOTO_FILES.vallee], PHOTOS.vallee)!
 
   return (
     <>
@@ -30,7 +28,7 @@ export default async function HomePage() {
           navigation, posée dans le ciel du dessin. */}
       <h1 className="sr-only">Charousse, maison d’accueil pour stages et séjours dans le Vercors</h1>
 
-      <section className="wrap phrase rv">
+      <section className="wrap phrase">
         <p>
           Lovée dans son écrin de falaise, Charousse accueille stages et séjours dans la vallée de
           la Sye, aux portes du Vercors.
@@ -58,8 +56,10 @@ export default async function HomePage() {
                 alt="La maison de Charousse en pierre, entourée de verdure"
                 loading="lazy"
                 sizes="(max-width: 900px) 100vw, 58vw"
+                height={maisonImg.height}
                 src={maisonImg.src}
                 srcSet={maisonImg.srcSet}
+                width={maisonImg.width}
               />
             </div>
           </figure>
@@ -69,8 +69,10 @@ export default async function HomePage() {
                 alt="La terrasse en bois du jardin, sous un arbre, avec vue sur la vallée"
                 loading="lazy"
                 sizes="(max-width: 900px) 100vw, 58vw"
+                height={jardinImg.height}
                 src={jardinImg.src}
                 srcSet={jardinImg.srcSet}
+                width={jardinImg.width}
               />
             </div>
           </figure>
@@ -96,7 +98,9 @@ export default async function HomePage() {
               const start = parseStageDate(stage.startDate)
               const end = parseStageDate(stage.endDate) || start
               const meta = stage.organizer?.name || ''
-              const hours = start?.getTime() === end?.getTime() ? formatStageHours(stage) : ''
+              const hours = Boolean(start && end && start.getTime() === end.getTime())
+                ? formatStageHours(stage)
+                : ''
 
               return (
                 <Link className="stage rv" href={`/stages/${stage.slug}`} key={stage.id}>
@@ -133,7 +137,7 @@ export default async function HomePage() {
 
       <section className="wrap citation rv">
         <p>
-          «&nbsp;Nos salles de travail, nos jardins et nos coeurs vous accueilleront dans l’éveil de
+          «&nbsp;Nos salles de travail, nos jardins et nos cœurs vous accueilleront dans l’éveil de
           notre vallon.&nbsp;»
         </p>
       </section>
@@ -145,8 +149,10 @@ export default async function HomePage() {
               alt="La mer de nuages recouvre la vallée au lever du soleil"
               loading="lazy"
               sizes="100vw"
+              height={valleeImg.height}
               src={valleeImg.src}
               srcSet={valleeImg.srcSet}
+              width={valleeImg.width}
             />
           </div>
           <div className="wrap vallee__pied">
@@ -165,11 +171,8 @@ export default async function HomePage() {
           href="/adhesion"
           tabIndex={-1}
         >
-          <img
-            alt="La maison de Charousse sous sa falaise, aquarelle de Céline Molina"
-            loading="lazy"
-            src="/dessins/medaillon.webp"
-          />
+          {/* Doublon decoratif du lien « Adhérer en ligne » : hors de l arbre d accessibilite. */}
+          <img alt="" height={785} loading="lazy" src="/dessins/medaillon.webp" width={800} />
         </Link>
         <div>
           <h2>Adhérer à l’association</h2>

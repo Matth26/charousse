@@ -19,6 +19,8 @@ import { getSeasonalIssueDraftByID } from '../seasonal-issues'
 import { getSeasonalIssueSyncStatus, type SeasonalIssueSyncStatus } from '../seasonal-sync-status'
 
 export class BrevoSyncConflictError extends Error {}
+/** Sync failure whose message has already been reduced to safe, editor-facing French text. */
+export class BrevoSyncError extends Error {}
 
 export type BrevoCampaignClient = {
   createDraft: (input: BrevoCampaignDraftInput) => Promise<{ id: number }>
@@ -97,6 +99,7 @@ export async function syncSeasonalIssueToBrevo(
   }
 
   let remotelyCreatedCampaignID: number | null = null
+  let createdCampaignPersisted = false
 
   try {
     await updateDraftTechnicalFields(
@@ -150,6 +153,9 @@ export async function syncSeasonalIssueToBrevo(
       campaignID = created.id
       remotelyCreatedCampaignID = campaignID
       operation = 'create'
+      // Persist the new ID right away so a later failure cannot orphan the Brevo draft.
+      await updateDraftTechnicalFields(id, { brevoCampaignId: campaignID, brevoCampaignStatus: 'draft' }, user)
+      createdCampaignPersisted = true
     }
 
     await assertLockOwner(id, lock.token)
@@ -196,6 +202,9 @@ export async function syncSeasonalIssueToBrevo(
         await updateDraftTechnicalFields(
           id,
           {
+            ...(remotelyCreatedCampaignID && !createdCampaignPersisted
+              ? { brevoCampaignId: remotelyCreatedCampaignID, brevoCampaignStatus: 'draft' }
+              : {}),
             brevoLastError: safeError,
             brevoSyncLockAt: null,
             brevoSyncLockToken: null,
@@ -203,11 +212,12 @@ export async function syncSeasonalIssueToBrevo(
           },
           user,
         )
+        createdCampaignPersisted = true
       }
     } catch {
       console.error(JSON.stringify({ event: 'seasonal_brevo_sync_failure_not_persisted', issueID: id }))
     }
-    if (remotelyCreatedCampaignID && !lockStillOwned) {
+    if (remotelyCreatedCampaignID && !createdCampaignPersisted) {
       console.error(
         JSON.stringify({
           campaignID: remotelyCreatedCampaignID,
@@ -216,7 +226,7 @@ export async function syncSeasonalIssueToBrevo(
         }),
       )
     }
-    throw error instanceof BrevoSyncConflictError ? error : new Error(safeError)
+    throw error instanceof BrevoSyncConflictError ? error : new BrevoSyncError(safeError)
   } finally {
     await releaseLockSafely(id, lock.token)
   }

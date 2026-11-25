@@ -1,9 +1,11 @@
 import { RichText } from '@payloadcms/richtext-lexical/react'
+import Link from 'next/link'
 import React from 'react'
 
 import { AccessMap } from '@/components/AccessMap'
 import { type Annuaire, parseAnnuaire } from '@/lib/annuaire'
 import { responsiveImage } from '@/lib/image'
+import { safeHref } from '@/lib/url'
 import type { Media, Page } from '@/payload-types'
 
 type Block = NonNullable<Page['blocks']>[number]
@@ -32,13 +34,45 @@ function Figure({ media, sizes }: { media: Media; sizes: string }) {
   )
 }
 
+/** Lien saisi dans l admin : filtre par safeHref, <Link> pour les pages du site. */
+export function CmsLink({
+  children,
+  className,
+  external = false,
+  href,
+}: {
+  children: React.ReactNode
+  className?: string
+  external?: boolean
+  href?: null | string
+}) {
+  const url = href ? safeHref(href) : null
+  if (!url) return null
+  if (url.startsWith('/')) {
+    return (
+      <Link className={className} href={url}>
+        {children}
+      </Link>
+    )
+  }
+  return (
+    <a
+      className={className}
+      href={url}
+      {...(external ? { rel: 'noopener noreferrer', target: '_blank' } : {})}
+    >
+      {children}
+    </a>
+  )
+}
+
 function PlainText({ text }: { text?: null | string }) {
   if (!text) return null
 
   return text
     .split(/\n\s*\n/)
     .filter(Boolean)
-    .map((paragraph) => <p key={paragraph}>{paragraph}</p>)
+    .map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)
 }
 
 /** Une section de la page « Liens » : titre, puis une entree par ligne. */
@@ -50,12 +84,13 @@ function AnnuaireSection({ entries, title }: Annuaire) {
     <section className="annuaire rv">
       <h2 className="annuaire__titre">{title}</h2>
       <ul className="annuaire__liste">
-        {entries.map((entry) => (
-          <li className="annuaire__entree" key={`${entry.name}-${entry.href}`}>
+        {entries.map((entry, index) => (
+          <li className="annuaire__entree" key={`${index}-${entry.name}-${entry.href}`}>
             <span className="annuaire__nom">{entry.name}</span>
             {entry.detail ? <span className="annuaire__detail">{entry.detail}</span> : null}
             {entry.href ? (
               <a
+                aria-label={`${entry.name} (${entry.label})`}
                 className="annuaire__lien"
                 href={entry.href}
                 {...(entry.href.startsWith('http')
@@ -121,9 +156,9 @@ export function PageBlocks({
                 {block.links?.length ? (
                   <p className="texte-photo__liens">
                     {block.links.map((link, linkIndex) => (
-                      <a className="lien" href={link.url} key={link.id || linkIndex}>
+                      <CmsLink className="lien" href={link.url} key={link.id || linkIndex}>
                         {link.label}
-                      </a>
+                      </CmsLink>
                     ))}
                   </p>
                 ) : null}
@@ -159,8 +194,12 @@ export function PageBlocks({
           if (!images.length) return null
           return (
             <div className="diapo rv" key={block.id || index}>
-              {images.map((media) => (
-                <Figure key={media.id} media={media} sizes="(max-width: 700px) 100vw, 50vw" />
+              {images.map((media, mediaIndex) => (
+                <Figure
+                  key={`${mediaIndex}-${media.id}`}
+                  media={media}
+                  sizes="(max-width: 700px) 100vw, 50vw"
+                />
               ))}
             </div>
           )
@@ -169,6 +208,12 @@ export function PageBlocks({
         if (block.blockType === 'pricingGrid') {
           return (
             <section className="tarifs-grid rv" key={block.id || index}>
+              {block.heading || block.intro ? (
+                <header className="tarifs-grid__head">
+                  {block.heading ? <h2>{block.heading}</h2> : null}
+                  {block.intro ? <p>{block.intro}</p> : null}
+                </header>
+              ) : null}
               <div className="tarifs-grid__cards">
                 {(block.cards || []).map((card, cardIndex) => (
                   <article
@@ -241,10 +286,10 @@ export function PageBlocks({
                     <summary>{item.title}</summary>
                     <div className="page-accordion__body">
                       <PlainText text={item.body} />
-                      {item.linkLabel && item.linkUrl ? (
-                        <a className="lien" href={item.linkUrl}>
+                      {item.linkLabel ? (
+                        <CmsLink className="lien" href={item.linkUrl}>
                           {item.linkLabel}
-                        </a>
+                        </CmsLink>
                       ) : null}
                     </div>
                   </details>
@@ -262,13 +307,13 @@ export function PageBlocks({
                 {block.body ? <p>{block.body}</p> : null}
               </div>
               <div className="page-cta__actions">
-                <a className="bouton" href={block.primaryUrl}>
+                <CmsLink className="bouton" href={block.primaryUrl}>
                   {block.primaryLabel}
-                </a>
-                {block.secondaryLabel && block.secondaryUrl ? (
-                  <a className="lien" href={block.secondaryUrl}>
+                </CmsLink>
+                {block.secondaryLabel ? (
+                  <CmsLink className="lien" href={block.secondaryUrl}>
                     {block.secondaryLabel}
-                  </a>
+                  </CmsLink>
                 ) : null}
               </div>
             </section>
@@ -277,33 +322,34 @@ export function PageBlocks({
 
         if (block.blockType === 'accessGuide') {
           return (
-            <section className="access-guide rv" key={block.id || index}>
-              <div className="access-guide__intro">
+            // .rv sur chaque partie : le guide entier est plus haut que l ecran sur mobile.
+            <section className="access-guide" key={block.id || index}>
+              <div className="access-guide__intro rv">
                 <h2>En voiture</h2>
                 <PlainText text={block.intro} />
               </div>
 
-              <div className="access-guide__map-panel">
+              <div className="access-guide__map-panel rv">
                 <AccessMap />
                 <div className="access-guide__destination">
                   <span className="label">Destination</span>
                   <p>{block.destination}</p>
                   <p className="access-guide__actions">
                     Ouvrir dans{' '}
-                    <a href={block.wazeUrl} rel="noreferrer" target="_blank">
+                    <CmsLink external href={block.wazeUrl}>
                       Waze
-                    </a>{' '}
+                    </CmsLink>{' '}
                     ou{' '}
-                    <a href={block.googleMapsUrl} rel="noreferrer" target="_blank">
+                    <CmsLink external href={block.googleMapsUrl}>
                       Google Maps
-                    </a>
+                    </CmsLink>
                   </p>
                 </div>
               </div>
 
               <div className="access-guide__routes">
                 {(block.routes || []).map((route, routeIndex) => (
-                  <section className="access-route" key={route.id || routeIndex}>
+                  <section className="access-route rv" key={route.id || routeIndex}>
                     <div className="access-route__head">
                       <span className="label">Itinéraire {routeIndex + 1}</span>
                       <h3>{route.title}</h3>
@@ -317,8 +363,20 @@ export function PageBlocks({
                 ))}
               </div>
 
+              {block.warningTitle || block.warningBody ? (
+                <aside className="access-guide__warning rv">
+                  <div>
+                    <span className="label">À retenir</span>
+                    {block.warningTitle ? <h2>{block.warningTitle}</h2> : null}
+                  </div>
+                  <div>
+                    <PlainText text={block.warningBody} />
+                  </div>
+                </aside>
+              ) : null}
+
               {block.notes?.length ? (
-                <section className="access-guide__notes">
+                <section className="access-guide__notes rv">
                   <header>
                     <span className="label">Venir autrement</span>
                     <h2>Train, bus et taxi</h2>
@@ -328,10 +386,10 @@ export function PageBlocks({
                       <article key={note.id || noteIndex}>
                         <h3>{note.title}</h3>
                         <PlainText text={note.body} />
-                        {note.linkLabel && note.linkUrl ? (
-                          <a className="lien" href={note.linkUrl} rel="noreferrer" target="_blank">
+                        {note.linkLabel ? (
+                          <CmsLink className="lien" external href={note.linkUrl}>
                             {note.linkLabel}
-                          </a>
+                          </CmsLink>
                         ) : null}
                       </article>
                     ))}

@@ -6,6 +6,8 @@ export async function subscribeNewsletter(
   _previous: NewsletterResult | null,
   form: FormData,
 ): Promise<NewsletterResult> {
+  // Champ piege (companyFax, ou website dans les pages en cache) : reponse normale, rien n est envoye.
+  if (['companyFax', 'website'].some((key) => String(form.get(key) ?? '').trim())) return { ok: true }
   try {
     return await subscribeToNewsletter(form)
   } catch (error) {

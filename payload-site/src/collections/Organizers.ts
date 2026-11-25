@@ -1,9 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
+import { authenticated } from './access'
+
 export const Organizers: CollectionConfig = {
   slug: 'organizers',
+  // Emails et téléphones : pas de lecture publique. Les pages du site passent par la Local API.
   access: {
-    read: () => true,
+    create: authenticated,
+    delete: authenticated,
+    read: authenticated,
+    update: authenticated,
   },
   admin: {
     defaultColumns: ['name', 'email', 'phone'],

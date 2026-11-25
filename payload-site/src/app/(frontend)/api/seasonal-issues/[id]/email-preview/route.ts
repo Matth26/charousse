@@ -36,6 +36,7 @@ export async function GET(request: Request, { params }: Context) {
     return new NextResponse(html, {
       headers: {
         ...privateHeaders,
+        'content-security-policy': "sandbox; default-src 'none'; img-src https: http: data: 'self'; style-src 'unsafe-inline'",
         'content-type': 'text/html; charset=utf-8',
       },
     })

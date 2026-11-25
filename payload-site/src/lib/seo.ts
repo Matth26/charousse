@@ -2,20 +2,23 @@ import type { Metadata } from 'next'
 
 import { MONTHS, parseStageDate } from '@/lib/dates'
 import type { StageSummary } from '@/lib/stages'
+import type { Media, SeasonalIssue } from '@/payload-types'
 
 // Origine publique du site : sert aux URL canoniques, au sitemap et aux donnees structurees.
 export const SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://charousse.fr').replace(/\/$/, '')
+
+export const SITE_TITLE = 'Charousse, maison d’accueil et stages dans le Vercors (Drôme)'
 
 export const SITE_DESCRIPTION =
   'Charousse, maison d’accueil sous la falaise dans la vallée de la Sye (Vercors, Drôme). Stages et séjours : yoga, Qi gong, chant, danse, théâtre, méditation, randonnées.'
 
 export const absoluteURL = (path: string) => new URL(path, `${SITE_URL}/`).toString()
 
-const DEFAULT_IMAGE = {
+export const DEFAULT_IMAGE = {
   alt: 'La falaise au-dessus de Charousse, aquarelle de Céline Molina',
-  height: 1101,
-  url: '/dessins/frise-couleur.jpg',
-  width: 2400,
+  height: 630,
+  url: '/dessins/og-charousse.jpg',
+  width: 1200,
 }
 
 type SeoImage = { alt?: string; height?: number; url: string; width?: number }
@@ -27,12 +30,17 @@ type SeoImage = { alt?: string; height?: number; url: string; width?: number }
 export function pageMeta({
   description = SITE_DESCRIPTION,
   image = DEFAULT_IMAGE,
+  modifiedTime,
   path,
+  publishedTime,
   title,
   type = 'website',
 }: {
   description?: string
   image?: SeoImage
+  /** Dates ISO d un article (type 'article'). */
+  modifiedTime?: string | null
+  publishedTime?: string | null
   /** Chemin canonique de la page ; absent pour les valeurs par defaut du layout. */
   path?: string
   /** Sans le suffixe « | Charousse », ajoute par le layout. Absent : titre par defaut du site. */
@@ -46,14 +54,17 @@ export function pageMeta({
       description,
       images: [image],
       locale: 'fr_FR',
+      ...(modifiedTime ? { modifiedTime } : {}),
+      ...(publishedTime ? { publishedTime } : {}),
       siteName: 'Charousse',
+      // Sans titre (accueil), og:title reprendrait seulement « Charousse ».
+      title: title || SITE_TITLE,
       type,
       url: path,
-      // Une cle `title: undefined` effacerait le titre par defaut du layout.
-      ...(title ? { title } : {}),
     },
+    // Une cle `title: undefined` effacerait le titre par defaut du layout.
     ...(title ? { title } : {}),
-    twitter: { card: 'summary_large_image' },
+    twitter: { card: 'summary_large_image', description, images: [image.url], title: title || SITE_TITLE },
   }
 }
 
@@ -77,9 +88,6 @@ export function excerpt(text: string, max = 160): string {
 // ponytail: table en dur ; ajouter un groupe `seo` a la collection Pages (comme Stages)
 // si l association veut les modifier depuis l admin. Demande une migration D1.
 const PAGE_SEO: Record<string, { description: string; title?: string }> = {
-  contact: {
-    description: 'Écrire à Charousse pour un séjour, une retraite ou l’organisation d’un stage.',
-  },
   liens: {
     description:
       'Les partenaires et voisins de Charousse dans la vallée : soins, randonnées, éducation à l’environnement.',
@@ -105,19 +113,33 @@ const PAGE_SEO: Record<string, { description: string; title?: string }> = {
   },
 }
 
-type Block = { blockType: string; content?: unknown; intro?: string | null }
+type Block = {
+  blockType: string
+  content?: unknown
+  heading?: string | null
+  intro?: string | null
+  text?: string | null
+}
+
+const richText = (content: unknown) => lexicalToText((content as { root?: unknown } | null)?.root)
+
+function blockText(block: Block): string {
+  switch (block.blockType) {
+    case 'intro':
+      return block.text || ''
+    case 'textSection':
+      return richText(block.content)
+    case 'textImage':
+      return [block.heading, richText(block.content)].filter(Boolean).join('. ')
+    default:
+      return block.intro || ''
+  }
+}
 
 /** Titre et description d une page Payload : table ci-dessus, sinon debut du contenu. */
 export function pageSeo(slug: string, title: string, blocks?: Block[] | null) {
   const known = PAGE_SEO[slug]
-  const text = (blocks || [])
-    .map((block) =>
-      block.blockType === 'textSection'
-        ? lexicalToText((block.content as { root?: unknown } | null)?.root)
-        : block.intro || '',
-    )
-    .join(' ')
-    .trim()
+  const text = (blocks || []).map(blockText).join(' ').trim()
 
   return {
     // Trop court (une page de photos, une liste de noms) : on garde la description du site.
@@ -171,8 +193,11 @@ const ADDRESS = {
   streetAddress: '106 chemin du Savelat',
 }
 
-const PLACE_ID = `${SITE_URL}/#lieu`
-const ASSOCIATION_ID = `${SITE_URL}/#association`
+export const PLACE_ID = `${SITE_URL}/#lieu`
+export const ASSOCIATION_ID = `${SITE_URL}/#association`
+
+// Faits tires de la page Tarifs (« Literie et équipements »).
+const amenity = (name: string) => ({ '@type': 'LocationFeatureSpecification', name, value: true })
 
 /** Donnees structurees communes a tout le site : le lieu, l association, le site. */
 export function siteJsonLd({ email, sameAs }: { email: string; sameAs: string[] }) {
@@ -184,11 +209,19 @@ export function siteJsonLd({ email, sameAs }: { email: string; sameAs: string[] 
         '@type': 'LodgingBusiness',
         address: ADDRESS,
         alternateName: 'Gîte Charousse',
+        amenityFeature: [
+          amenity('Salles de pratique'),
+          amenity('Jardin'),
+          amenity('Internet gratuit'),
+          amenity('Linge de lit fourni'),
+          amenity('Lave-linge et sèche-linge'),
+        ],
         description: SITE_DESCRIPTION,
         email,
         // Coordonnees de la Base Adresse Nationale pour le 106 chemin du Savelat.
         geo: { '@type': 'GeoCoordinates', latitude: 44.799782, longitude: 5.100927 },
         image: absoluteURL(DEFAULT_IMAGE.url),
+        maximumAttendeeCapacity: 15,
         name: 'Charousse',
         parentOrganization: { '@id': ASSOCIATION_ID },
         sameAs,
@@ -199,6 +232,7 @@ export function siteJsonLd({ email, sameAs }: { email: string; sameAs: string[] 
         '@type': 'NGO',
         address: ADDRESS,
         email,
+        foundingDate: '2025',
         name: 'Charousse Terre d’Avenir',
         url: SITE_URL,
       },
@@ -235,8 +269,16 @@ export function stageJsonLd(stage: StageSummary) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     image: absoluteURL(DEFAULT_IMAGE.url),
-    location: { '@id': PLACE_ID, '@type': 'Place', address: ADDRESS, name: 'Charousse' },
+    // Meme noeud que siteJsonLd (LodgingBusiness) : une reference, pas un second @type.
+    location: { '@id': PLACE_ID },
     name: stage.title,
+    offers: {
+      '@type': 'Offer',
+      availability:
+        stage.status === 'full' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
+      ...(typeof stage.price === 'number' ? { price: stage.price, priceCurrency: 'EUR' } : {}),
+      url: absoluteURL(`/stages/${stage.slug}`),
+    },
     organizer: stage.organizer?.name
       ? {
           '@type': 'Person',
@@ -246,6 +288,52 @@ export function stageJsonLd(stage: StageSummary) {
       : undefined,
     startDate: eventDate(stage.startDate, stage.startTime),
     url: absoluteURL(`/stages/${stage.slug}`),
+  }
+}
+
+const isMedia = (value: unknown): value is Media => typeof value === 'object' && value !== null
+
+/** Metadonnees d un numero : sa page permanente est toujours la canonique. */
+export function seasonalIssueMeta(issue: SeasonalIssue): Metadata {
+  const media = isMedia(issue.heroImage) ? issue.heroImage : null
+  const hero = media ? media.sizes?.lg || media.sizes?.md || media : null
+
+  return pageMeta({
+    description: issue.excerpt,
+    image: hero?.url
+      ? {
+          alt: media?.alt || issue.title,
+          height: hero.height || undefined,
+          url: hero.url,
+          width: hero.width || undefined,
+        }
+      : undefined,
+    modifiedTime: issue.updatedAt,
+    path: `/rubrique/${issue.slug}`,
+    publishedTime: issue.publicationDate,
+    title: issue.title,
+    type: 'article',
+  })
+}
+
+/** Un numero de « Au fil des saisons » : article de blog publie par l association. */
+export function seasonalIssueJsonLd(issue: SeasonalIssue) {
+  const imageUrl = isMedia(issue.heroImage)
+    ? issue.heroImage.sizes?.lg?.url || issue.heroImage.url
+    : null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    author: { '@id': ASSOCIATION_ID },
+    dateModified: issue.updatedAt,
+    datePublished: issue.publicationDate || issue.createdAt,
+    description: issue.excerpt,
+    headline: issue.title,
+    image: absoluteURL(imageUrl || DEFAULT_IMAGE.url),
+    inLanguage: 'fr',
+    mainEntityOfPage: absoluteURL(`/rubrique/${issue.slug}`),
+    publisher: { '@id': ASSOCIATION_ID },
+    url: absoluteURL(`/rubrique/${issue.slug}`),
   }
 }
 

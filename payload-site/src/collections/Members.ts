@@ -23,6 +23,17 @@ export const Members: CollectionConfig = {
   defaultSort: ['lastName', 'firstName'],
   labels: { plural: 'Adhérents', singular: 'Adhérent' },
   hooks: {
+    // memberships.member_id est NOT NULL mais la FK est ON DELETE SET NULL : sans ce nettoyage,
+    // supprimer un adhérent (droit à l effacement) échoue sur SQLITE_CONSTRAINT_NOTNULL.
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({
+          collection: 'memberships',
+          req,
+          where: { member: { equals: id } },
+        })
+      },
+    ],
     beforeValidate: [
       ({ data, originalDoc }) => {
         if (!data) return data
@@ -77,7 +88,18 @@ export const Members: CollectionConfig = {
     },
     { name: 'phone', type: 'text', label: 'Téléphone' },
     // Non unique : deux personnes peuvent partager une adresse familiale.
-    { name: 'email', type: 'email', index: true, label: 'Email' },
+    {
+      name: 'email',
+      type: 'email',
+      // En minuscules pour que les renouvellements en ligne retrouvent les fiches saisies à la main.
+      hooks: {
+        beforeValidate: [
+          ({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+        ],
+      },
+      index: true,
+      label: 'Email',
+    },
     {
       name: 'privacyNoticeDeliveredAt',
       type: 'date',

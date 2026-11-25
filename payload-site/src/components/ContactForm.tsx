@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useActionState } from 'react'
+import React, { useActionState, useEffect, useRef } from 'react'
 
 import { submitContact } from '@/app/(frontend)/contact/actions'
 import { Field } from '@/components/AdhesionForm'
@@ -8,10 +8,16 @@ import { Field } from '@/components/AdhesionForm'
 // Reprend la mise en forme du formulaire d adhesion (classes adhesion-form*).
 export function ContactForm() {
   const [state, action, pending] = useActionState(submitContact, null)
+  const doneRef = useRef<HTMLDivElement>(null)
+
+  // Le formulaire disparait : le focus suit le message au lieu de retomber sur <body>.
+  useEffect(() => {
+    if (state?.ok) doneRef.current?.focus()
+  }, [state])
 
   if (state?.ok) {
     return (
-      <div className="adhesion-form__merci" role="status">
+      <div className="adhesion-form__merci" ref={doneRef} role="status" tabIndex={-1}>
         <h3>Merci, votre message est bien parti.</h3>
         <p>Nous vous répondrons par email dès que possible.</p>
       </div>
@@ -49,9 +55,9 @@ export function ContactForm() {
       {/* Champ piege pour les robots, invisible et hors tabulation. */}
       <input
         aria-hidden="true"
-        autoComplete="off"
+        autoComplete="new-password"
         className="adhesion-form__piege"
-        name="website"
+        name="companyFax"
         tabIndex={-1}
         type="text"
       />

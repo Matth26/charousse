@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { renderLexicalEmail } from '@/emails/renderLexicalEmail'
+import { renderSeasonalBlocks } from '@/emails/renderSeasonalBlocks'
 
 import {
   createBrevoCampaignDraft,
@@ -6,7 +11,7 @@ import {
   type BrevoConfig,
 } from '@/lib/brevo/client'
 import { getPublicSiteURL, toAbsoluteEmailURL } from '@/lib/email-url'
-import { renderSeasonalEmail } from '@/lib/render-seasonal-email'
+import { SeasonalEmailRenderError, renderSeasonalEmail } from '@/lib/render-seasonal-email'
 import { computeSeasonalEmailHash } from '@/lib/seasonal-email-hash'
 import { isValidSlug, slugify } from '@/lib/slug'
 import type { Media, SeasonalIssue } from '@/payload-types'
@@ -172,5 +177,104 @@ describe('Brevo client', () => {
       ),
     ).resolves.toEqual({ id: 94 })
     expect(fetchImpl).toHaveBeenCalledOnce()
+  })
+})
+
+function toHTML(node: React.ReactNode) {
+  return renderToStaticMarkup(React.createElement(React.Fragment, null, node))
+}
+
+const text = (value: string, format = 0) => ({ format, text: value, type: 'text' })
+const link = (url: string, label: string) => ({ children: [text(label)], fields: { linkType: 'custom', url }, type: 'link' })
+
+describe('seasonal email rendering regressions', () => {
+  const siteURL = new URL('https://charousse.fr')
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('renders Payload Lexical links, headings, lists, italics and line breaks', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const html = toHTML(
+      renderLexicalEmail(
+        {
+          root: {
+            children: [
+              { children: [text('Titre')], tag: 'h2', type: 'heading' },
+              {
+                children: [
+                  link('https://charousse.fr/calendrier', 'absolu'),
+                  link('/calendrier', 'relatif'),
+                  link('mailto:contact@charousse.fr', 'écrire'),
+                  link('javascript:alert(1)', 'piège'),
+                  { type: 'linebreak' },
+                  text('penché', 2),
+                ],
+                type: 'paragraph',
+              },
+              { children: [{ children: [text('un')], type: 'listitem' }], listType: 'bullet', type: 'list' },
+              {
+                children: [
+                  {
+                    children: [text('page')],
+                    fields: { doc: { relationTo: 'stages', value: { slug: 'vannerie' } }, linkType: 'internal' },
+                    type: 'link',
+                  },
+                ],
+                type: 'paragraph',
+              },
+            ],
+            type: 'root',
+          },
+        },
+        siteURL,
+      ),
+    )
+    expect(html).toContain('<h2')
+    expect(html).toContain('href="https://charousse.fr/calendrier"')
+    expect(html.match(/href="https:\/\/charousse.fr\/calendrier"/g)).toHaveLength(2)
+    expect(html).toContain('href="mailto:contact@charousse.fr"')
+    expect(html).toContain('href="https://charousse.fr/stages/vannerie"')
+    expect(html).not.toContain('javascript:')
+    expect(html).toContain('piège')
+    expect(html).toContain('<br/>')
+    expect(html).toContain('<em>penché</em>')
+    expect(html).toMatch(/<ul[^>]*><li[^>]*>un<\/li><\/ul>/)
+  })
+
+  it('validates email URLs against bypasses without blocking public hosts', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(toAbsoluteEmailURL('https://fdsea26.fr', siteURL)).toBe('https://fdsea26.fr/')
+    expect(toAbsoluteEmailURL('  /calendrier ', siteURL)).toBe('https://charousse.fr/calendrier')
+    expect(toAbsoluteEmailURL('mailto:contact@charousse.fr', siteURL)).toBe('mailto:contact@charousse.fr')
+    expect(() => toAbsoluteEmailURL('/\\evil.com', siteURL)).toThrow(/protocole implicite/)
+    expect(() => toAbsoluteEmailURL('https://[::ffff:127.0.0.1]/', siteURL)).toThrow(/publics/)
+    expect(() => toAbsoluteEmailURL('https://100.64.0.1/', siteURL)).toThrow(/publics/)
+    expect(() => toAbsoluteEmailURL('https://0.0.0.0/', siteURL)).toThrow(/publics/)
+    expect(() => toAbsoluteEmailURL('mailto:a@b.fr?bcc=x@y.fr', siteURL)).toThrow(/mailto/)
+    expect(() => getPublicSiteURL('mailto:contact@charousse.fr')).toThrow(/http ou https/)
+  })
+
+  it('keeps linked images in a table with the caption outside the link and caps their width', () => {
+    const html = toHTML(
+      renderSeasonalBlocks(
+        [{ blockType: 'image', image: { ...media, caption: 'Légende du média' }, link: '/presentation' }],
+        siteURL,
+      ),
+    )
+    expect(html).toMatch(/<table[^>]*><tbody><tr><td><a /)
+    expect(html).toMatch(/<a [^>]*href="https:\/\/charousse.fr\/presentation"[^>]*><img [^>]*><\/a><p/)
+    expect(html).toContain('Légende du média')
+    const width = Number(/width="(\d+)"/.exec(html.slice(html.indexOf('<img')))?.[1])
+    expect(width).toBeLessThanOrEqual(544)
+    expect(html).toContain('height="306"')
+  })
+
+  it('surfaces validation errors as render errors', async () => {
+    vi.stubEnv('PUBLIC_SITE_URL', 'ftp://charousse.fr')
+    await expect(renderSeasonalEmail(issueFixture())).rejects.toBeInstanceOf(SeasonalEmailRenderError)
+    await expect(renderSeasonalEmail(issueFixture())).rejects.toThrow(/http ou https/)
   })
 })

@@ -41,19 +41,30 @@ export const getPublishedSeasonalIssueBySlug = cache(async (
   return result.docs[0] || null
 })
 
-export async function listPublishedSeasonalIssues(limit = 100): Promise<SeasonalIssue[]> {
+// Archives, sitemap, llms.txt : sans les blocs (JSON lourd), inutiles a ces listes.
+export const listPublishedSeasonalIssues = cache(async (limit = 100): Promise<SeasonalIssue[]> => {
   const payload = await getPayload({ config: configPromise })
   const result = await payload.find({
     collection: 'seasonal-issues',
     depth: 1,
     limit,
     overrideAccess: false,
+    select: {
+      excerpt: true,
+      heroImage: true,
+      publicationDate: true,
+      season: true,
+      slug: true,
+      title: true,
+      updatedAt: true,
+      year: true,
+    },
     sort: '-publicationDate,-createdAt',
     where: publishedOnly,
   })
 
-  return result.docs
-}
+  return result.docs as SeasonalIssue[]
+})
 
 export async function getSeasonalIssueDraftByID(
   id: number,

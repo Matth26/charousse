@@ -21,13 +21,29 @@ export function seasonalIssueLabel(issue: SeasonalIssue): string {
   return `${SEASON_LABEL[issue.season]} ${issue.year}`
 }
 
+const PUBLICATION_DATE = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'long',
+  timeZone: 'Europe/Paris',
+})
+
+function publicationLabel(value?: string | null) {
+  const date = value ? new Date(value) : null
+  return date && !Number.isNaN(date.getTime()) ? PUBLICATION_DATE.format(date) : null
+}
+
 export function SeasonalIssuePage({ issue }: { issue: SeasonalIssue }) {
   const hero = isMedia(issue.heroImage) ? responsiveImage(issue.heroImage) : null
+  const published = publicationLabel(issue.publicationDate)
 
   return (
     <article className="seasonal-issue">
       <header className="wrap seasonal-issue__header">
         <h1 className="entete-page__titre">{issue.title}</h1>
+        {published ? (
+          <p className="seasonal-issue__date">
+            <time dateTime={issue.publicationDate!}>{published}</time>
+          </p>
+        ) : null}
         <p className="seasonal-issue__excerpt">{issue.excerpt}</p>
       </header>
       {hero ? (

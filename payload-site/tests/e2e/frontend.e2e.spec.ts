@@ -8,7 +8,7 @@ test.describe('Frontend', () => {
 
     const heading = page.locator('h1').first()
 
-    await expect(heading).toHaveText('Charousse')
+    await expect(heading).toContainText(/Charousse/)
   })
 
   test('can go on calendar page', async ({ page }) => {

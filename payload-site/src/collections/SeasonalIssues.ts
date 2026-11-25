@@ -3,12 +3,14 @@ import type { CollectionConfig } from 'payload'
 import { seasonalBlocks } from '@/blocks/seasonal'
 import { isValidSlug, slugify } from '@/lib/slug'
 
-const authenticated = ({ req }: { req: { user?: unknown } }) => Boolean(req.user)
+import { authenticated } from './access'
 
 const technicalField = {
   admin: { readOnly: true },
   access: {
     create: () => false,
+    // Identifiants Brevo, erreurs et jeton de verrou : jamais exposés à l API publique.
+    read: ({ req }: { req: { user?: unknown } }) => Boolean(req.user),
     update: () => false,
   },
 } as const
@@ -108,7 +110,7 @@ export const SeasonalIssues: CollectionConfig = {
               validate: (value: string | null | undefined) =>
                 value && isValidSlug(value)
                   ? true
-                  : 'Utilise uniquement des minuscules, chiffres et tirets.',
+                  : 'Utilisez uniquement des minuscules, chiffres et tirets.',
             },
             {
               name: 'excerpt',
@@ -161,7 +163,7 @@ export const SeasonalIssues: CollectionConfig = {
             {
               name: 'emailIntro',
               type: 'textarea',
-              admin: { description: 'Laisse vide pour réutiliser le chapô.' },
+              admin: { description: 'Laissez vide pour réutiliser le chapô.' },
               label: 'Introduction spécifique',
             },
             {

@@ -17,14 +17,6 @@
 @font-face {
   font-display: swap;
   font-family: 'Cormorant Garamond';
-  font-style: normal;
-  font-weight: 600;
-  src: url('/fonts/cormorant-garamond-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-display: swap;
-  font-family: 'Cormorant Garamond';
   font-style: italic;
   font-weight: 400;
   src: url('/fonts/cormorant-garamond-400-italic.woff2') format('woff2');
@@ -72,6 +64,8 @@
   --terracotta: #a34a2e;
   --terracotta-clair: #b5604a;
   --filet: #d8d1bf;
+  /* Bord des controles (champs, boutons) : 3:1 sur le papier (WCAG 1.4.11). */
+  --filet-fort: #968f80;
   --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-body: var(--font-ui);
   --font-ui: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -127,10 +121,30 @@ a:hover {
   color: var(--encre);
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input[type='checkbox']:focus-visible {
   border-radius: 2px;
   outline: 2px solid var(--terracotta);
   outline-offset: 3px;
+}
+
+/* Bouton plein : un liseré papier à l intérieur détache l anneau du fond coloré. */
+.bouton:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--papier);
+}
+
+/* Sur fond sombre, l anneau passe en papier. */
+.page-cta a:focus-visible,
+.page-cta button:focus-visible {
+  outline-color: var(--papier);
+}
+
+/* Messages de confirmation : ils recoivent le focus par script, sans anneau. */
+.adhesion-form__merci:focus,
+.infolettre__merci:focus {
+  outline: none;
 }
 
 img {
@@ -237,8 +251,9 @@ p {
 
 /* full-bleed helper */
 .bleed {
-  margin-left: calc(50% - 50vw);
-  width: 100vw;
+  /* .vallee est hors de .wrap : 100 % suffit, sans debordement sous la barre de defilement. */
+  margin-left: 0;
+  width: 100%;
 }
 
 .ph {
@@ -301,6 +316,7 @@ figcaption,
 .js .rv.in {
   opacity: 1;
   transform: none;
+  will-change: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -453,7 +469,7 @@ figcaption,
 .nav__toggle {
   align-items: center;
   background: transparent;
-  border: 1px solid var(--filet);
+  border: 1px solid var(--filet-fort);
   border-radius: 4px;
   color: var(--encre);
   display: none;
@@ -624,10 +640,22 @@ figcaption,
    retrecir aussi le cadre en largeur (via le ratio). */
 .site:not(.site--accueil) .frise {
   aspect-ratio: 12 / 1;
-  margin-bottom: -1vw;
+  /* frise-ciel.webp est deja recadree sous la marge blanche du scan. */
+  margin-bottom: 0;
+  margin-top: 0;
   mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
   max-height: 130px;
+  /* La barre fixe (jusqu a deux lignes entre 861 et 1100 px) ne doit jamais couvrir le h1. */
+  min-height: 112px;
   width: 100%;
+}
+
+.site:not(.site--accueil) .frise__dessin {
+  aspect-ratio: auto;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: 50% 0;
 }
 
 .sr-only {
@@ -653,6 +681,11 @@ figcaption,
 
   .site:not(.site--accueil) .frise {
     aspect-ratio: 5 / 1;
+  }
+
+  .site:not(.site--accueil) .frise__dessin {
+    aspect-ratio: auto;
+    object-position: 66% 0;
   }
 
   .site--accueil .nav__inner {
@@ -903,40 +936,6 @@ figcaption,
   padding-top: clamp(8px, 2vh, 24px);
 }
 
-.cal-filtres {
-  border-bottom: 1px solid var(--filet);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  margin-bottom: clamp(28px, 5vh, 48px);
-  padding-bottom: 16px;
-}
-
-.cal-filtre {
-  background: transparent;
-  border: 0;
-  color: var(--estompe);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  padding: 4px 0;
-  text-transform: uppercase;
-  transition: color 0.15s ease;
-}
-
-.cal-filtre:hover {
-  color: var(--encre);
-}
-
-.cal-filtre.is-active {
-  color: var(--encre);
-  text-decoration: underline;
-  text-decoration-color: var(--terracotta);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 6px;
-}
-
 .cal__month {
   margin-bottom: clamp(30px, 5vh, 56px);
 }
@@ -971,7 +970,7 @@ figcaption,
 .cal-mois__fleche {
   align-items: center;
   background: transparent;
-  border: 1px solid var(--filet);
+  border: 1px solid var(--filet-fort);
   border-radius: 50%;
   color: var(--estompe-fort);
   cursor: pointer;
@@ -1050,6 +1049,7 @@ figcaption,
 
 .cal-barre {
   background: color-mix(in srgb, var(--terracotta) 9%, transparent);
+  min-width: 14px;
   border-left: 2px solid var(--terracotta);
   color: var(--terracotta);
   display: block;
@@ -1068,13 +1068,14 @@ figcaption,
 
 .cal-barre:hover {
   background: color-mix(in srgb, var(--terracotta) 16%, transparent);
+  color: var(--encre);
 }
 
 /* Stages deja passes du mois en cours : discrets, en gris. */
 .cal-barre.est-passe {
   background: color-mix(in srgb, var(--estompe) 12%, transparent);
   border-left-color: var(--estompe);
-  color: var(--estompe);
+  color: var(--estompe-fort);
 }
 
 .cal-barre.est-passe:hover {
@@ -1085,7 +1086,7 @@ figcaption,
 .cal-barre.cal-barre--libre:hover {
   background: transparent;
   border: 1px solid var(--estompe);
-  color: var(--estompe);
+  color: var(--estompe-fort);
   line-height: 24px;
 }
 
@@ -1098,7 +1099,7 @@ figcaption,
     transparent 3px 7px
   );
   border-left-color: var(--estompe);
-  color: var(--estompe);
+  color: var(--estompe-fort);
 }
 
 /* Evenement d une journee (kirtan, journee de pratique) : un point, pas une barre. */
@@ -1303,6 +1304,14 @@ figcaption,
   padding-bottom: clamp(60px, 10vh, 120px);
 }
 
+.erreur__liens {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin-top: 32px;
+}
+
 .article__lead {
   color: var(--encre);
   font-family: var(--font-serif);
@@ -1480,7 +1489,7 @@ figcaption,
 .champ select,
 .champ textarea {
   background: transparent;
-  border: 1px solid var(--filet);
+  border: 1px solid var(--filet-fort);
   border-radius: 3px;
   color: var(--encre);
   min-height: 46px;
@@ -1624,41 +1633,6 @@ figcaption,
   font-size: 19px;
   font-style: italic;
   margin: 24px 0 0;
-}
-
-.adhesion__paiement {
-  align-items: center;
-  background: var(--encre);
-  color: var(--papier);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px 48px;
-  justify-content: space-between;
-  padding: clamp(30px, 5vw, 54px);
-}
-
-.adhesion__paiement h2 {
-  color: var(--papier);
-  margin-bottom: 12px;
-}
-
-.adhesion__paiement p {
-  font-family: var(--font-texte);
-  line-height: 1.6;
-  margin: 0;
-  max-width: 58ch;
-}
-
-.adhesion__paiement .bouton {
-  background: var(--terracotta);
-  border-color: var(--terracotta);
-  flex: 0 0 auto;
-}
-
-.adhesion__paiement .bouton:hover {
-  background: var(--papier);
-  border-color: var(--papier);
-  color: var(--encre);
 }
 
 .prose {
@@ -1952,6 +1926,24 @@ figcaption,
   font-weight: 500;
   line-height: 1.1;
   margin: 0;
+}
+
+.tarifs-grid__head {
+  margin-bottom: clamp(24px, 4vh, 40px);
+  max-width: 720px;
+}
+
+.tarifs-grid__head h2 {
+  color: var(--encre);
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 500;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.tarifs-grid__head p {
+  margin: 14px 0 0;
 }
 
 .tarifs-grid__cards {
@@ -2282,7 +2274,6 @@ figcaption,
   height: 100%;
   max-height: 370px;
   min-height: 260px;
-  overflow: visible;
   width: 100%;
 }
 
@@ -2319,7 +2310,7 @@ figcaption,
   fill: var(--encre);
   font-family: var(--font-sans);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .access-map__road {
@@ -2369,7 +2360,7 @@ figcaption,
 }
 
 .access-map__river-label {
-  fill: #3d7788;
+  fill: #2c5d6b;
   font-size: 13px;
   font-style: italic;
 }
@@ -2404,7 +2395,7 @@ figcaption,
   white-space: pre-line;
 }
 
-/* Liens d'itineraire : utiles seulement sur telephone. */
+/* Liens d'itineraire vers Waze et Google Maps. */
 .access-guide__destination .access-guide__actions {
   color: var(--estompe);
   font-family: var(--font-texte);
@@ -2418,12 +2409,6 @@ figcaption,
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .access-guide__destination .access-guide__actions {
-    display: none;
-  }
 }
 
 .access-guide__routes {
@@ -2500,7 +2485,7 @@ figcaption,
   color: var(--terracotta);
 }
 
-.access-guide__warning > p {
+.access-guide__warning p {
   font-family: var(--font-texte);
   font-size: 17px;
   line-height: 1.65;
@@ -2778,6 +2763,12 @@ figcaption,
 
 .seasonal-issue__header {
   padding-bottom: clamp(24px, 4vw, 44px);
+}
+
+.seasonal-issue__date {
+  color: var(--estompe-fort);
+  font-size: 15px;
+  margin: 0 0 12px;
 }
 
 .seasonal-issue__excerpt {
@@ -3213,6 +3204,18 @@ figcaption,
   .nav__inner,
   .site--accueil .nav__brand {
     transition: none;
+  }
+
+  /* Tiroir et voile apparaissent sans glisser ni fondre. */
+  .drawer,
+  .is-drawer-open .drawer,
+  .scrim {
+    transition: none;
+  }
+
+  .bouton:active,
+  .stage:hover .stage__fleche {
+    transform: none;
   }
 }
 

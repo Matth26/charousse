@@ -42,7 +42,8 @@ export const Media: CollectionConfig = {
     crop: false,
     focalPoint: false,
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    skipSafeFetch: true,
+    // Pas d import par URL : évite que le serveur aille chercher des adresses arbitraires.
+    pasteURL: false,
     // Used only in dev/local (see payload.config): R2 storage overrides this in production.
     staticDir: path.resolve(dirname, '../../media'),
     // Cap the stored original (DatoCMS assets go up to ~6000px). Keep its

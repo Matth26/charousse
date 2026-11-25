@@ -4,14 +4,14 @@ import './styles.css'
 
 import { SiteChrome } from '@/components/SiteChrome'
 import RefreshPreviewOnSave from '@/components/RefreshPreviewOnSave'
-import { jsonLd, pageMeta, SITE_URL, siteJsonLd } from '@/lib/seo'
+import { jsonLd, pageMeta, SITE_TITLE, SITE_URL, siteJsonLd } from '@/lib/seo'
 import { getSiteSettings } from '@/lib/settings'
 
 export const metadata: Metadata = {
   ...pageMeta({}),
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Charousse, maison d’accueil et stages dans le Vercors (Drôme)',
+    default: SITE_TITLE,
     template: '%s | Charousse',
   },
 }
@@ -26,6 +26,21 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
+        {/* Polices du titre et du texte courant : decouvertes plus tot que via le CSS. */}
+        <link
+          as="font"
+          crossOrigin="anonymous"
+          href="/fonts/cormorant-garamond-500.woff2"
+          rel="preload"
+          type="font/woff2"
+        />
+        <link
+          as="font"
+          crossOrigin="anonymous"
+          href="/fonts/alegreya-sans-400.woff2"
+          rel="preload"
+          type="font/woff2"
+        />
         <script
           // Marque le document comme « JS actif » avant le premier rendu :
           // sans JS, les sections .rv restent visibles au lieu de disparaitre.

@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { NewsletterForm } from '@/components/NewsletterForm'
 import { SocialLabel } from '@/components/SocialLabel'
 import { FOOTER_NAV, INSTAGRAM_URL, NAV } from '@/lib/site'
+import { safeHref } from '@/lib/url'
 
 export type SiteChromeFooter = {
   copyright?: string | null
@@ -26,9 +27,11 @@ export function SiteChrome({
   children: React.ReactNode
   footer?: SiteChromeFooter
 }) {
-  const social = footer?.social?.length
-    ? footer.social
-    : [{ label: 'Instagram', url: INSTAGRAM_URL }]
+  const cmsSocial = (footer?.social || []).flatMap((item) => {
+    const url = safeHref(item.url)
+    return url ? [{ ...item, url }] : []
+  })
+  const social = cmsSocial.length ? cmsSocial : [{ label: 'Instagram', url: INSTAGRAM_URL }]
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -39,6 +42,8 @@ export function SiteChrome({
   const mainRef = useRef<HTMLElement>(null)
   const footerRef = useRef<HTMLElement>(null)
   const wasOpen = useRef(false)
+  // Faux quand on ferme en suivant un lien : le focus part alors vers la nouvelle page.
+  const restoreFocus = useRef(true)
 
   useEffect(() => {
     const background = [navRef.current, mainRef.current, footerRef.current]
@@ -48,14 +53,17 @@ export function SiteChrome({
     })
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        restoreFocus.current = true
+        setOpen(false)
+      }
     }
 
     document.addEventListener('keydown', onKey)
     // Le focus est rendu au bouton ici, une fois la barre sortie de `inert`,
-    // quelle que soit la facon de fermer (Echap, ×, voile, lien).
+    // sauf apres un clic sur un lien de navigation.
     if (open) closeRef.current?.focus()
-    else if (wasOpen.current) toggleRef.current?.focus()
+    else if (wasOpen.current && restoreFocus.current) toggleRef.current?.focus()
     wasOpen.current = open
 
     return () => {
@@ -86,7 +94,8 @@ export function SiteChrome({
           }
         })
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.1 },
+      // threshold 0 : une section plus haute que l ecran (mobile) se revele quand meme.
+      { rootMargin: '0px 0px -4% 0px', threshold: 0 },
     )
 
     items.forEach((element) => observer.observe(element))
@@ -103,7 +112,14 @@ export function SiteChrome({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const close = () => setOpen(false)
+  const close = () => {
+    restoreFocus.current = true
+    setOpen(false)
+  }
+  const closeForNav = () => {
+    restoreFocus.current = false
+    setOpen(false)
+  }
 
   const trapFocus = (event: React.KeyboardEvent) => {
     if (event.key !== 'Tab' || !drawerRef.current) return
@@ -131,7 +147,7 @@ export function SiteChrome({
 
   return (
     <div className={siteClass}>
-      <a className="skip-link" href="#contenu">
+      <a className="skip-link" href="#contenu" inert={open}>
         Aller au contenu
       </a>
 
@@ -174,15 +190,17 @@ export function SiteChrome({
 
       <div aria-hidden={!open} className="scrim" onClick={close} role="presentation" />
       <aside
-        aria-hidden={!open}
         aria-label="Menu"
+        aria-modal="true"
         className="drawer"
         id="site-drawer"
+        inert={!open}
         onKeyDown={trapFocus}
         ref={drawerRef}
+        role="dialog"
       >
         <div className="drawer__head">
-          <Link className="drawer__brand" href="/" onClick={close}>
+          <Link className="drawer__brand" href="/" onClick={closeForNav}>
             Charousse
           </Link>
           <button
@@ -202,7 +220,7 @@ export function SiteChrome({
               className={isActive(pathname, item.href) ? 'is-active' : undefined}
               href={item.href}
               key={item.href}
-              onClick={close}
+              onClick={closeForNav}
             >
               {item.label}
             </Link>
@@ -218,14 +236,33 @@ export function SiteChrome({
       {/* La frise de Celine Molina, identique sur toutes les pages : rendue ici, elle ne se
           recharge pas d une page a l autre. La barre est posee dans son ciel. */}
       <div className="frise">
-        <img
-          alt="La falaise au-dessus de Charousse, aquarelle de Céline Molina"
-          className="frise__dessin"
-          fetchPriority="high"
-          height={1101}
-          src="/dessins/frise-couleur.jpg"
-          width={2400}
-        />
+        {isHome ? (
+          <picture>
+            <source
+              sizes="100vw"
+              srcSet="/dessins/frise-couleur-800.webp 800w, /dessins/frise-couleur-1600.webp 1600w, /dessins/frise-couleur-2400.webp 2400w"
+              type="image/webp"
+            />
+            <img
+              alt="La falaise au-dessus de Charousse, aquarelle de Céline Molina"
+              className="frise__dessin"
+              fetchPriority="high"
+              height={1101}
+              src="/dessins/frise-couleur.jpg"
+              width={2400}
+            />
+          </picture>
+        ) : (
+          // Pages interieures : seul le ciel de la frise est visible, une bande legere.
+          <img
+            alt=""
+            className="frise__dessin"
+            fetchPriority="high"
+            height={200}
+            src="/dessins/frise-ciel.webp"
+            width={1600}
+          />
+        )}
       </div>
 
       <main id="contenu" ref={mainRef} tabIndex={-1}>
@@ -287,14 +324,14 @@ export function SiteChrome({
                 </a>
               </span>
             </div>
-            <nav aria-label="Informations légales" className="pied__liens">
-              {FOOTER_NAV.filter((item) => ['/plan', '/liens', '/mentions-legales'].includes(item.href)).map(
-                (item) => (
-                  <Link href={item.href} key={item.href}>
-                    {item.label}
-                  </Link>
-                ),
-              )}
+            <nav aria-label="Pied de page" className="pied__liens">
+              {FOOTER_NAV.filter((item) =>
+                ['/vallee', '/plan', '/liens', '/mentions-legales'].includes(item.href),
+              ).map((item) => (
+                <Link href={item.href} key={item.href}>
+                  {item.label}
+                </Link>
+              ))}
             </nav>
           </div>
         </div>

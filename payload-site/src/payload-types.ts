@@ -489,7 +489,7 @@ export interface SeasonalIssue {
    */
   emailPreviewText?: string | null;
   /**
-   * Laisse vide pour réutiliser le chapô.
+   * Laissez vide pour réutiliser le chapô.
    */
   emailIntro?: string | null;
   emailWebLinkLabel?: string | null;

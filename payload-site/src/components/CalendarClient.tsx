@@ -12,9 +12,9 @@ import {
   parseStageDate,
 } from '@/lib/dates'
 import { EMAIL } from '@/lib/site'
-import type { StageSummary } from '@/lib/stages'
+import type { CalendarStage } from '@/lib/stages'
 
-type PreparedStage = StageSummary & {
+type PreparedStage = CalendarStage & {
   end: Date
   start: Date
 }
@@ -33,14 +33,10 @@ const KINDS: Partial<Record<string, { label: string; modifier: string }>> = {
   closed: { label: 'Maison fermée', modifier: 'ferme' },
 }
 
-function normalize(value: string): string {
-  return value.replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr')
-}
-
 // Prepare tous les stages recus (la grille montre aussi ceux deja passes du
 // mois en cours) ; le tri d exclusion des stages passes se fait ensuite, cote
 // liste seulement.
-function prepareStages(stages: StageSummary[]): PreparedStage[] {
+function prepareStages(stages: CalendarStage[]): PreparedStage[] {
   return stages
     .map((stage) => {
       const start = parseStageDate(stage.startDate)
@@ -71,12 +67,16 @@ function groupByMonth(stages: PreparedStage[]): MonthGroup[] {
   return groups
 }
 
+function normalize(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr')
+}
+
 function StageRow({ stage }: { stage: PreparedStage }) {
   const isRange = stage.start.getTime() !== stage.end.getTime()
   // Sur plusieurs jours, ce sont les horaires habituels : ils restent sur la fiche.
   const hours = isRange ? '' : formatStageHours(stage)
   const kind = KINDS[stage.kind || '']
-  const meta = kind ? kind.label : stage.organizer?.name
+  const meta = kind ? kind.label : stage.organizerName
   const showSummary =
     Boolean(stage.summary) && normalize(stage.summary || '') !== normalize(stage.title)
 
@@ -112,9 +112,12 @@ function StageRow({ stage }: { stage: PreparedStage }) {
 type BarSegment = {
   continuesLeft: boolean
   continuesRight: boolean
+  /** Bord droit, en colonnes fractionnaires (0 a 7). */
   endCol: number
+  isRange: boolean
   lane: number
   stage: PreparedStage
+  /** Bord gauche, en colonnes fractionnaires (0 a 7). */
   startCol: number
 }
 
@@ -126,10 +129,13 @@ type WeekRow = {
 
 // '17:00' -> 17/24 de la journee.
 function dayFraction(time: string | null | undefined, fallback: number) {
-  if (!time) return fallback
-  const [hours, minutes] = time.split(':').map(Number)
-  return (hours + minutes / 60) / 24
+  if (!time || !/^\d{1,2}:\d{2}$/.test(time.trim())) return fallback
+  const [hours, minutes] = time.trim().split(':').map(Number)
+  return Math.min(Math.max((hours + minutes / 60) / 24, 0), 1)
 }
+
+// Largeur minimale d une barre, en colonnes : une barre etroite reste cliquable.
+const MIN_BAR = 0.2
 
 function buildWeeks(year: number, month: number, events: PreparedStage[]): WeekRow[] {
   const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7
@@ -145,6 +151,8 @@ function buildWeeks(year: number, month: number, events: PreparedStage[]): WeekR
     })
 
     const segments: BarSegment[] = []
+    // Fin (en colonnes) de la derniere barre posee sur chaque ligne.
+    const laneEnds: number[] = []
     for (const stage of events) {
       const startDay = stage.start.getTime() < monthStart ? 1 : stage.start.getUTCDate()
       const endDay = stage.end.getTime() > monthEnd ? daysInMonth : stage.end.getUTCDate()
@@ -154,25 +162,39 @@ function buildWeeks(year: number, month: number, events: PreparedStage[]): WeekR
       const weekEnd = weekStart + 6
       if (endIndex < weekStart || startIndex > weekEnd) continue
 
-      segments.push({
-        continuesLeft: startIndex < weekStart || stage.start.getTime() < monthStart,
-        continuesRight: endIndex > weekEnd || stage.end.getTime() > monthEnd,
-        endCol: Math.min(endIndex, weekEnd) - weekStart,
-        lane: segments.length,
-        stage,
-        startCol: Math.max(startIndex, weekStart) - weekStart,
-      })
+      const continuesLeft = startIndex < weekStart || stage.start.getTime() < monthStart
+      const continuesRight = endIndex > weekEnd || stage.end.getTime() > monthEnd
+      const isRange = stage.start.getTime() !== stage.end.getTime()
+      // Arrivee a 17h : la barre part aux 17/24 de la case du premier jour.
+      const startCol =
+        Math.max(startIndex, weekStart) -
+        weekStart +
+        (isRange && !continuesLeft ? dayFraction(stage.startTime, 0) : 0)
+      const endCol = Math.max(
+        Math.min(endIndex, weekEnd) -
+          weekStart +
+          (isRange && !continuesRight ? dayFraction(stage.endTime, 1) : 1),
+        startCol + MIN_BAR,
+      )
+
+      // Rangement glouton : chaque barre prend la plus basse ligne deja liberee,
+      // les stages qui se suivent dans la semaine partagent donc la meme ligne.
+      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= startCol)
+      if (lane < 0) lane = laneEnds.length
+      laneEnds[lane] = endCol
+
+      segments.push({ continuesLeft, continuesRight, endCol, isRange, lane, stage, startCol })
     }
 
-    return { days, lanes: segments.length, segments }
+    return { days, lanes: laneEnds.length, segments }
   })
 }
 
-function MonthView({ stages }: { stages: PreparedStage[] }) {
-  const now = new Date()
-  const todayYear = now.getUTCFullYear()
-  const todayMonth = now.getUTCMonth()
-  const todayDay = now.getUTCDate()
+function MonthView({ stages, todayISO }: { stages: PreparedStage[]; todayISO: string }) {
+  // « Aujourd hui » vient du serveur (heure de Paris) : pas de decalage UTC ni
+  // d ecart d hydratation.
+  const [todayYear, todayMonthNumber, todayDay] = todayISO.split('-').map(Number)
+  const todayMonth = todayMonthNumber - 1
   const todayUTC = Date.UTC(todayYear, todayMonth, todayDay)
 
   // Navigation bornee : du mois courant au mois du dernier stage a venir.
@@ -207,7 +229,10 @@ function MonthView({ stages }: { stages: PreparedStage[] }) {
   return (
     <div className="cal-mois">
       <div className="cal-mois__entete">
-        <h2 className="cal__month-label">{monthLabel(month, year)}</h2>
+        <h2 aria-live="polite" className="cal__month-label">
+          <span className="sr-only">Grille du mois : </span>
+          {monthLabel(month, year)}
+        </h2>
         <div className="cal-mois__nav">
           <button
             aria-label="Mois précédent"
@@ -247,26 +272,27 @@ function MonthView({ stages }: { stages: PreparedStage[] }) {
                 day !== null && year === todayYear && month === todayMonth && day === todayDay
               return (
                 <div
+                  aria-current={isToday ? 'date' : undefined}
                   className={isToday ? 'cal-grille__case est-aujourdhui' : 'cal-grille__case'}
                   key={col}
                   style={{ minHeight: cellHeight }}
                 >
-                  {isToday ? <span className="cal-grille__aujourdhui">{day}</span> : day}
+                  {isToday ? (
+                    <>
+                      <span className="sr-only">Aujourd’hui, </span>
+                      <span className="cal-grille__aujourdhui">{day}</span>
+                    </>
+                  ) : (
+                    day
+                  )}
                 </div>
               )
             })}
             {week.segments.map((segment) => {
-              const isRange = segment.stage.start.getTime() !== segment.stage.end.getTime()
+              const { endCol, isRange, startCol } = segment
               const isPast = segment.stage.end.getTime() < todayUTC
               const kind = KINDS[segment.stage.kind || '']
               const hours = formatStageHours(segment.stage)
-              // Arrivee a 17h : la barre part aux 17/24 de la case du premier jour.
-              const startCol =
-                segment.startCol +
-                (isRange && !segment.continuesLeft ? dayFraction(segment.stage.startTime, 0) : 0)
-              const endCol =
-                segment.endCol +
-                (isRange && !segment.continuesRight ? dayFraction(segment.stage.endTime, 1) : 1)
               const padLeft = segment.continuesLeft ? 0 : 5
               const padRight = segment.continuesRight ? 0 : 5
               const radius = `${segment.continuesLeft ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesRight ? 0 : 3}px ${segment.continuesLeft ? 0 : 3}px`
@@ -280,7 +306,7 @@ function MonthView({ stages }: { stages: PreparedStage[] }) {
                     borderRadius: radius,
                     bottom: 10 + segment.lane * 30,
                     left: `calc(${(startCol / 7) * 100}% + ${padLeft}px)`,
-                    width: `calc(${((endCol - startCol) / 7) * 100}% - ${padLeft + padRight}px)`,
+                    width: `max(calc(${((endCol - startCol) / 7) * 100}% - ${padLeft + padRight}px), 14px)`,
                   }}
                 >
                   {segment.continuesLeft ? '… ' : ''}
@@ -297,12 +323,17 @@ function MonthView({ stages }: { stages: PreparedStage[] }) {
 }
 
 export function CalendarClient({
+  contactEmail,
   stages,
+  todayISO,
   upcoming,
 }: {
-  stages: StageSummary[]
-  upcoming: StageSummary[]
+  contactEmail?: string | null
+  stages: CalendarStage[]
+  todayISO: string
+  upcoming: CalendarStage[]
 }) {
+  const email = contactEmail || EMAIL
   // stages = tout le mois en cours et au dela (grille) ; upcoming = les
   // prochains stages seulement (liste), identiques au reste du site.
   const prepared = useMemo(() => prepareStages(stages), [stages])
@@ -310,29 +341,26 @@ export function CalendarClient({
 
   const groups = groupByMonth(preparedUpcoming)
 
-  if (prepared.length === 0) {
-    return (
-      <div className="wrap cal">
-        <p className="empty rv">
-          Aucun stage n’est programmé pour le moment. Écrivez-nous à{' '}
-          <a href={`mailto:${EMAIL}`}>{EMAIL}</a> pour organiser un séjour ou proposer un stage.
-        </p>
-      </div>
-    )
-  }
-
   return (
     <div className="wrap cal">
-      <MonthView stages={prepared} />
+      {prepared.length ? <MonthView stages={prepared} todayISO={todayISO} /> : null}
 
-      {groups.map((group) => (
-        <section className="cal__month" key={group.key}>
-          <h2 className="cal__month-label">{group.label}</h2>
-          {group.stages.map((stage) => (
-            <StageRow key={stage.id} stage={stage} />
-          ))}
-        </section>
-      ))}
+      {/* Aussi quand la grille n a que des stages passes : sous 640px, elle est masquee. */}
+      {groups.length === 0 ? (
+        <p className="empty">
+          Aucun stage n’est programmé pour le moment. Écrivez-nous à{' '}
+          <a href={`mailto:${email}`}>{email}</a> pour organiser un séjour ou proposer un stage.
+        </p>
+      ) : (
+        groups.map((group) => (
+          <section className="cal__month" key={group.key}>
+            <h2 className="cal__month-label">{group.label}</h2>
+            {group.stages.map((stage) => (
+              <StageRow key={stage.id} stage={stage} />
+            ))}
+          </section>
+        ))
+      )}
     </div>
   )
 }

@@ -2,6 +2,8 @@
 // d une liste a puces, une entree par ligne, sous la forme
 // « Nom, activite : lien ». On en tire un annuaire, sans changer la saisie.
 
+import { safeHref } from '@/lib/url'
+
 type Node = { children?: Node[]; fields?: { url?: string }; text?: string; type?: string }
 
 export type AnnuaireEntry = { detail: string; href?: string; label?: string; name: string }
@@ -26,15 +28,18 @@ function toEntry(item: Node): AnnuaireEntry {
     .filter((child) => child !== link)
     .map(textOf)
     .join('')
-  let href = link?.fields?.url
+  let href = (link?.fields?.url && safeHref(link.fields.url)) || undefined
   let label = href ? linkLabel(href) : undefined
 
-  // Sans lien, ce qui suit le dernier « : » peut etre un numero de telephone.
-  const phone = href ? null : text.match(/^(.*?)\s*:\s*((?:\d{2}[ .]?){5})\s*$/)
+  // Sans lien, ce qui suit le dernier « : » peut etre un numero de telephone
+  // (06 00 00 00 00, 06.00.00.00.00, 06-00-00-00-00 ou +33 6 00 00 00 00).
+  const phone = link
+    ? null
+    : text.match(/^(.*?)\s*:\s*((?:\+33[ .-]?|0)[1-9](?:[ .-]?\d{2}){4})\s*$/)
   if (phone) {
     text = phone[1]
     label = phone[2].trim()
-    href = `tel:${label.replace(/\D/g, '')}`
+    href = `tel:${label.replace(/[^\d+]/g, '')}`
   }
 
   text = text.replace(/\s*:\s*$/, '').trim()
