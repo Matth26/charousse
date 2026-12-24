@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { ValidationError } from 'payload'
 
+import { maybeSendMembershipReceipt } from '@/lib/membership-receipt'
 import { authenticated } from './access'
 
 const dayOnly = { date: { displayFormat: 'dd/MM/yyyy', pickerAppearance: 'dayOnly' } } as const
@@ -25,6 +26,10 @@ export const Memberships: CollectionConfig = {
   indexes: [{ fields: ['member', 'season'], unique: true }],
   labels: { plural: 'Adhésions', singular: 'Adhésion' },
   hooks: {
+    afterChange: [
+      async ({ context, doc, previousDoc, req }) =>
+        maybeSendMembershipReceipt({ context, doc, previousDoc, req }),
+    ],
     beforeValidate: [
       async ({ data, originalDoc, req }) => {
         if (!data) return data
@@ -187,6 +192,17 @@ export const Memberships: CollectionConfig = {
         { label: 'Saisie dans l’administration', value: 'admin' },
         { label: 'Formulaire du site', value: 'website' },
       ],
+    },
+    {
+      name: 'receiptSentAt',
+      type: 'date',
+      admin: {
+        date: { displayFormat: 'dd/MM/yyyy HH:mm' },
+        description:
+          'Renseigné automatiquement lors de l’envoi du récépissé d’adhésion par courriel.',
+        readOnly: true,
+      },
+      label: 'Récépissé envoyé le',
     },
     { name: 'notes', type: 'textarea', label: 'Notes internes' },
   ],

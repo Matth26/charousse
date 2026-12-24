@@ -16,6 +16,7 @@ import * as migration_20261115_190000_tarifs_slug from './20261115_190000_tarifs
 import * as migration_20261116_101256_stage_times from './20261116_101256_stage_times';
 import * as migration_20261116_105247_stage_kind from './20261116_105247_stage_kind';
 import * as migration_20261116_120000_media_objectkey_column from './20261116_120000_media_objectkey_column';
+import * as migration_20261224_185108_membership_receipt_sent_at from './20261224_185108_membership_receipt_sent_at';
 
 export const migrations = [
   {
@@ -101,11 +102,16 @@ export const migrations = [
   {
     up: migration_20261116_105247_stage_kind.up,
     down: migration_20261116_105247_stage_kind.down,
-    name: '20261116_105247_stage_kind'
+    name: '20261116_105247_stage_kind',
   },
   {
     up: migration_20261116_120000_media_objectkey_column.up,
     down: migration_20261116_120000_media_objectkey_column.down,
     name: '20261116_120000_media_objectkey_column',
+  },
+  {
+    up: migration_20261224_185108_membership_receipt_sent_at.up,
+    down: migration_20261224_185108_membership_receipt_sent_at.down,
+    name: '20261224_185108_membership_receipt_sent_at'
   },
 ];

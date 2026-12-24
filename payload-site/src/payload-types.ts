@@ -759,6 +759,10 @@ export interface Membership {
    */
   paymentReference?: string | null;
   source?: ('admin' | 'website') | null;
+  /**
+   * Renseigné automatiquement lors de l’envoi du récépissé d’adhésion par courriel.
+   */
+  receiptSentAt?: string | null;
   notes?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1242,6 +1246,7 @@ export interface MembershipsSelect<T extends boolean = true> {
   paidAt?: T;
   paymentReference?: T;
   source?: T;
+  receiptSentAt?: T;
   notes?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -242,12 +242,25 @@ export async function requestBrevoNewsletterOptin(
   )
 }
 
-// Courriel transactionnel (formulaire de contact), envoye avec l expediteur Brevo du site.
+export type BrevoEmailRecipient = string | { email: string; name?: string }
+
+// Courriel transactionnel (contact, recepisse d adhesion), envoye avec l expediteur Brevo du site.
 export async function sendBrevoEmail(
-  message: { replyTo: { email: string; name: string }; subject: string; text: string; to: string },
-  options: { config?: BrevoConfig; fetchImpl?: typeof fetch } = {},
+  message: {
+    replyTo: { email: string; name: string }
+    subject: string
+    text: string
+    to: BrevoEmailRecipient
+  },
+  options: { config?: BrevoConfig; fetchImpl?: typeof fetch; operation?: string } = {},
 ): Promise<void> {
   const config = options.config || getBrevoConfig()
+  const recipient =
+    typeof message.to === 'string'
+      ? { email: message.to }
+      : message.to.name
+        ? { email: message.to.email, name: message.to.name }
+        : { email: message.to.email }
   await requestBrevo<unknown>(
     config,
     '/smtp/email',
@@ -257,10 +270,10 @@ export async function sendBrevoEmail(
         sender: { id: config.senderID },
         subject: message.subject,
         textContent: message.text,
-        to: [{ email: message.to }],
+        to: [recipient],
       }),
       method: 'POST',
     },
-    { fetchImpl: options.fetchImpl, operation: 'contact_email' },
+    { fetchImpl: options.fetchImpl, operation: options.operation || 'contact_email' },
   )
 }
