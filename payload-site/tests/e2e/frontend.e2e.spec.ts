@@ -21,4 +21,12 @@ test.describe('Frontend', () => {
     await page.goto('/rubrique')
     await expect(page.locator('h1')).toContainText(/rubrique|saison/i)
   })
+
+  test('does not expose a GraphQL API', async ({ request }) => {
+    const post = await request.post('/api/graphql', { data: { query: '{ __typename }' } })
+    expect(post.status()).toBe(404)
+
+    const get = await request.get('/api/graphql?query={__typename}')
+    expect(get.status()).toBe(404)
+  })
 })

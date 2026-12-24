@@ -1,3 +1,4 @@
+import { GRAPHQL_POST } from '@payloadcms/next/routes'
 import { getPayload, handleEndpoints, Payload } from 'payload'
 import sharp from 'sharp'
 import config from '@/payload.config'
@@ -77,5 +78,17 @@ describe('API', () => {
     } finally {
       await payload.delete({ collection: 'media', id: media.id })
     }
+  })
+
+  it('answers GraphQL requests with a 404', async () => {
+    const response = await GRAPHQL_POST(config)(
+      new Request('http://localhost:3000/api/graphql', {
+        body: JSON.stringify({ query: '{ __typename }' }),
+        headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+      }),
+    )
+
+    expect(response.status).toBe(404)
   })
 })

@@ -81,6 +81,8 @@ export default buildConfig({
   },
   collections: [Users, Media, Organizers, Pages, SeasonalIssues, Stages, Members, Memberships],
   globals: [SiteSettings],
+  // Inutilisé, et les horaires (« 06:00 ») ne sont pas des noms GraphQL valides.
+  graphQL: { disable: true },
   i18n: {
     fallbackLanguage: 'fr',
     supportedLanguages: { fr },
