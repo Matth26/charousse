@@ -1,13 +1,14 @@
 import config from '@/payload.config'
-import { EMAIL } from '@/lib/site'
+import { ASSOCIATION, EMAIL } from '@/lib/site'
 import type { SiteSetting } from '@/payload-types'
-import { getPayload, type Payload } from 'payload'
+import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 describe('membership receipt email', () => {
   let payload: Payload
   let expectedReplyToEmail: string
   const createdMemberIDs: number[] = []
+  const createdUserIDs: number[] = []
   const runID = Date.now()
 
   const previousEnv = {
@@ -43,6 +44,9 @@ describe('membership receipt email', () => {
         where: { member: { equals: memberID } },
       })
       await payload.delete({ collection: 'members', id: memberID })
+    }
+    for (const userID of createdUserIDs) {
+      await payload.delete({ collection: 'users', id: userID })
     }
     for (const [key, value] of Object.entries(previousEnv)) {
       if (value === undefined) delete process.env[key]
@@ -110,20 +114,21 @@ describe('membership receipt email', () => {
     expect(body.sender).toEqual({ id: 17 })
     expect(body.replyTo).toEqual({
       email: expectedReplyToEmail,
-      name: "Charousse Terre d'Avenir",
+      name: ASSOCIATION.name,
     })
     expect(body.to).toEqual([
       { email: `receipt-transition-${runID}@example.test`, name: 'Camille Martin' },
     ])
     expect(body.subject).toContain("Récépissé d'adhésion")
-    expect(body.subject).toContain("Charousse Terre d'Avenir")
+    expect(body.subject).toContain(ASSOCIATION.name)
     expect(body.subject).toContain('2026')
+    expect(body.subject).not.toContain('—')
     expect(body.textContent).toContain('Camille Martin')
     expect(body.textContent).toContain('2026')
     expect(body.textContent).toContain('15 €')
     expect(body.textContent).toContain('12/04/2026')
     expect(body.textContent).toContain("récépissé d'adhésion")
-    expect(body.textContent).toContain("Charousse Terre d'Avenir")
+    expect(body.textContent).toContain(ASSOCIATION.name)
 
     const combined = `${body.subject}\n${body.textContent}`.toLowerCase()
     expect(combined).not.toContain('reçu fiscal')
@@ -308,5 +313,149 @@ describe('membership receipt email', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     expect(created.paymentStatus).toBe('paid')
     expect(created.receiptSentAt).toBeFalsy()
+  })
+
+  it('sends a receipt for every membership across a shared request and a bulk update', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"messageId":"m-bulk"}', { status: 201 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const members = await Promise.all([
+      createMember({
+        email: `receipt-bulk-1-${runID}@example.test`,
+        firstName: 'Alice',
+        lastName: 'Bernard',
+      }),
+      createMember({
+        email: `receipt-bulk-2-${runID}@example.test`,
+        firstName: 'Bruno',
+        lastName: 'Leroy',
+      }),
+      createMember({
+        email: `receipt-bulk-3-${runID}@example.test`,
+        firstName: 'Claire',
+        lastName: 'Moreau',
+      }),
+      createMember({
+        email: `receipt-bulk-4-${runID}@example.test`,
+        firstName: 'David',
+        lastName: 'Simon',
+      }),
+    ])
+
+    const [first, second, third, fourth] = await Promise.all(
+      members.map((member) =>
+        payload.create({
+          collection: 'memberships',
+          data: {
+            amount: 15,
+            joinedAt: '2026-08-01T09:00:00.000Z',
+            member: member.id,
+            paymentStatus: 'pending',
+            season: '2026',
+            status: 'active',
+          },
+        }),
+      ),
+    )
+
+    const sharedReq = await createLocalReq({}, payload)
+    await payload.update({
+      collection: 'memberships',
+      data: {
+        paidAt: '2026-08-02T09:00:00.000Z',
+        paymentStatus: 'paid',
+      },
+      id: first.id,
+      req: sharedReq,
+    })
+    await payload.update({
+      collection: 'memberships',
+      data: {
+        paidAt: '2026-08-02T09:00:00.000Z',
+        paymentStatus: 'paid',
+      },
+      id: second.id,
+      req: sharedReq,
+    })
+
+    await payload.update({
+      collection: 'memberships',
+      data: {
+        paidAt: '2026-08-02T09:00:00.000Z',
+        paymentStatus: 'paid',
+      },
+      where: { id: { in: [third.id, fourth.id] } },
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+
+    const reloaded = await Promise.all(
+      [first, second, third, fourth].map((doc) =>
+        payload.findByID({ collection: 'memberships', depth: 0, id: doc.id }),
+      ),
+    )
+    for (const doc of reloaded) {
+      expect(doc.receiptSentAt).toBeTruthy()
+    }
+  })
+
+  it('prevents authenticated API updates from clearing receiptSentAt or triggering a resend', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"messageId":"m-lock"}', { status: 201 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const user = await payload.create({
+      collection: 'users',
+      data: {
+        email: `receipt-admin-${runID}@example.test`,
+        password: 'test-password-1234',
+      },
+    })
+    createdUserIDs.push(user.id)
+
+    const member = await createMember({ email: `receipt-lock-${runID}@example.test` })
+    const created = await payload.create({
+      collection: 'memberships',
+      data: {
+        amount: 15,
+        joinedAt: '2026-09-01T09:00:00.000Z',
+        member: member.id,
+        paidAt: '2026-09-01T09:00:00.000Z',
+        paymentStatus: 'paid',
+        season: '2026',
+        status: 'active',
+      },
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(created.receiptSentAt).toBeTruthy()
+
+    const afterClearAttempt = await payload.update({
+      collection: 'memberships',
+      data: { receiptSentAt: null },
+      id: created.id,
+      overrideAccess: false,
+      user,
+    })
+
+    expect(afterClearAttempt.receiptSentAt).toBe(created.receiptSentAt)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    const persistedAfterClear = await payload.findByID({
+      collection: 'memberships',
+      depth: 0,
+      id: created.id,
+    })
+    expect(persistedAfterClear.receiptSentAt).toBe(created.receiptSentAt)
+
+    const afterFollowUpSave = await payload.update({
+      collection: 'memberships',
+      data: { notes: 'Enregistrement ultérieur' },
+      id: created.id,
+      overrideAccess: false,
+      user,
+    })
+
+    expect(afterFollowUpSave.receiptSentAt).toBe(created.receiptSentAt)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

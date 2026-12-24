@@ -27,8 +27,8 @@ export const Memberships: CollectionConfig = {
   labels: { plural: 'Adhésions', singular: 'Adhésion' },
   hooks: {
     afterChange: [
-      async ({ context, doc, previousDoc, req }) =>
-        maybeSendMembershipReceipt({ context, doc, previousDoc, req }),
+      async ({ doc, previousDoc, req }) =>
+        maybeSendMembershipReceipt({ doc, previousDoc, req }),
     ],
     beforeValidate: [
       async ({ data, originalDoc, req }) => {
@@ -196,6 +196,7 @@ export const Memberships: CollectionConfig = {
     {
       name: 'receiptSentAt',
       type: 'date',
+      access: { create: () => false, update: () => false },
       admin: {
         date: { displayFormat: 'dd/MM/yyyy HH:mm' },
         description:

@@ -4,8 +4,6 @@ import { sendBrevoEmail } from '@/lib/brevo/client'
 import { ASSOCIATION, EMAIL } from '@/lib/site'
 import type { Member, Membership, SiteSetting } from '@/payload-types'
 
-const ASSOCIATION_NAME = "Charousse Terre d'Avenir"
-
 const PAYMENT_METHOD_LABELS: Record<NonNullable<Membership['paymentMethod']>, string> = {
   card: 'Carte bancaire',
   cash: 'Espèces',
@@ -53,7 +51,7 @@ export function formatMembershipReceiptEmail(
   input: MembershipReceiptInput,
 ): MembershipReceiptContent {
   const memberName = input.memberName.trim() || 'Adhérent'
-  const subject = `Récépissé d'adhésion — ${ASSOCIATION_NAME} (${input.season})`
+  const subject = `Récépissé d'adhésion ${input.season} (${ASSOCIATION.name})`
   const paidDate = formatDate(input.paidAt) ?? formatDate(input.joinedAt)
   const paymentMethodLabel = input.paymentMethod ? PAYMENT_METHOD_LABELS[input.paymentMethod] : null
 
@@ -71,7 +69,7 @@ export function formatMembershipReceiptEmail(
   const text = [
     `Bonjour ${memberName},`,
     '',
-    `Nous vous confirmons la prise en compte de votre adhésion à l'association ${ASSOCIATION_NAME} pour l'année ${input.season}.`,
+    `Nous vous confirmons la prise en compte de votre adhésion à l'association ${ASSOCIATION.name} pour l'année ${input.season}.`,
     `Ce courriel vaut récépissé d'adhésion.`,
     '',
     ...details,
@@ -79,7 +77,7 @@ export function formatMembershipReceiptEmail(
     'Merci pour votre soutien.',
     'Pour toute question, vous pouvez répondre directement à ce courriel.',
     '',
-    ASSOCIATION_NAME,
+    ASSOCIATION.name,
     ASSOCIATION.address,
   ].join('\n')
 
@@ -126,22 +124,19 @@ async function resolveMember(
 export function shouldSendMembershipReceipt(
   doc: Membership,
   previousDoc?: Partial<Membership> | null,
-  context?: Record<string, unknown>,
 ): boolean {
-  if (context?.skipMembershipReceipt === true) return false
   if (doc.status !== 'active' || doc.paymentStatus !== 'paid') return false
   if (doc.receiptSentAt || previousDoc?.receiptSentAt) return false
   return true
 }
 
 export async function maybeSendMembershipReceipt(args: {
-  context?: Record<string, unknown>
   doc: Membership
   previousDoc?: Partial<Membership> | null
   req: PayloadRequest
 }): Promise<Membership> {
-  const { context, doc, previousDoc, req } = args
-  if (!shouldSendMembershipReceipt(doc, previousDoc, context)) {
+  const { doc, previousDoc, req } = args
+  if (!shouldSendMembershipReceipt(doc, previousDoc)) {
     return doc
   }
 
@@ -151,8 +146,9 @@ export async function maybeSendMembershipReceipt(args: {
   } catch (error) {
     req.payload.logger.error({
       membershipID: doc.id,
+      message: error instanceof Error ? error.message : String(error),
       msg: 'membership receipt skipped: failed to load member',
-      name: (error as Error)?.name,
+      name: error instanceof Error ? error.name : undefined,
     })
     return doc
   }
@@ -180,7 +176,7 @@ export async function maybeSendMembershipReceipt(args: {
   try {
     await sendBrevoEmail(
       {
-        replyTo: { email: replyToEmail, name: ASSOCIATION_NAME },
+        replyTo: { email: replyToEmail, name: ASSOCIATION.name },
         subject,
         text,
         to: { email: recipientEmail, name: memberName },
@@ -190,29 +186,29 @@ export async function maybeSendMembershipReceipt(args: {
   } catch (error) {
     req.payload.logger.error({
       membershipID: doc.id,
+      message: error instanceof Error ? error.message : String(error),
       msg: 'membership receipt email failed',
-      name: (error as Error)?.name,
+      name: error instanceof Error ? error.name : undefined,
     })
     return doc
   }
 
   const sentAt = new Date().toISOString()
   try {
-    await req.payload.update({
+    await req.payload.db.updateOne({
       collection: 'memberships',
-      // Empeche une recursion sur afterChange tout en partageant la transaction SQLite/D1.
-      context: { skipMembershipReceipt: true },
       data: { receiptSentAt: sentAt },
       id: doc.id,
-      overrideAccess: true,
       req,
+      returning: false,
     })
     return { ...doc, receiptSentAt: sentAt }
   } catch (error) {
     req.payload.logger.error({
       membershipID: doc.id,
+      message: error instanceof Error ? error.message : String(error),
       msg: 'membership receipt sent but failed to persist receiptSentAt',
-      name: (error as Error)?.name,
+      name: error instanceof Error ? error.name : undefined,
     })
     return doc
   }
