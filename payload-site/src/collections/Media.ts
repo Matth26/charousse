@@ -42,6 +42,11 @@ export const Media: CollectionConfig = {
     crop: false,
     focalPoint: false,
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    // R2 ne renvoie aucun Cache-Control : sans lui, chaque visite relit la photo dans R2.
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+      return headers
+    },
     // Pas d import par URL : évite que le serveur aille chercher des adresses arbitraires.
     pasteURL: false,
     // Used only in dev/local (see payload.config): R2 storage overrides this in production.
