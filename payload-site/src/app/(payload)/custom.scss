@@ -1,0 +1,58 @@
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/alegreya-sans-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/cormorant-garamond-500.woff2') format('woff2');
+}
+
+// Echelle de gris de Payload remplacee par un degrade papier -> encre (couleurs du site).
+@mixin ramp($fond, $encre) {
+  @for $i from 0 through 20 {
+    --theme-elevation-#{$i * 50}: color-mix(in srgb, #{$encre} #{$i * 5%}, #{$fond});
+  }
+}
+
+:root {
+  --font-body: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+html[data-theme='light'] {
+  @include ramp(#f5f1e8, #2a2823);
+  --theme-input-bg: #fbf9f3;
+  --theme-success-500: #3f7a53;
+}
+
+html[data-theme='dark'] {
+  @include ramp(#1f1d19, #f5f1e8);
+  --theme-success-500: #5fa376;
+}
+
+::selection {
+  background: color-mix(in srgb, #a34a2e 22%, transparent);
+}
